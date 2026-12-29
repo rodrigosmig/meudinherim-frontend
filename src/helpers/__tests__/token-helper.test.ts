@@ -12,6 +12,8 @@ import {
 const SEGREDO_VALIDO = Buffer.alloc(48, 7).toString("base64");
 const OUTRO_SEGREDO = Buffer.alloc(48, 9).toString("base64");
 const SEGREDO_CURTO = Buffer.alloc(16, 1).toString("base64");
+const SEGREDO_LIMITE = Buffer.alloc(32, 3).toString("base64");
+const SEGREDO_ABAIXO_LIMITE = Buffer.alloc(31, 3).toString("base64");
 
 const payloadValido = {
   user: { id: "1", nome: "Ana", email: "ana@exemplo.com" },
@@ -57,9 +59,14 @@ describe("token-helper", () => {
   });
 
   it("lança erro quando JWT_SECRET_KEY decodifica menos de 32 bytes", () => {
-    process.env.JWT_SECRET_KEY = SEGREDO_CURTO;
-
+    process.env.JWT_SECRET_KEY = SEGREDO_ABAIXO_LIMITE;
     expect(() => obterSegredoJwt()).toThrow(/32 bytes/);
+
+    process.env.JWT_SECRET_KEY = SEGREDO_CURTO;
+    expect(() => obterSegredoJwt()).toThrow(/32 bytes/);
+
+    process.env.JWT_SECRET_KEY = SEGREDO_LIMITE;
+    expect(obterSegredoJwt()).toHaveLength(32);
   });
 
   it("rejeita verificação quando JWT_SECRET_KEY está ausente ou vazia", () => {
@@ -74,10 +81,13 @@ describe("token-helper", () => {
   });
 
   it("rejeita verificação quando JWT_SECRET_KEY tem menos de 32 bytes", () => {
-    process.env.JWT_SECRET_KEY = SEGREDO_CURTO;
-    const token = assinarCom(SEGREDO_CURTO, payloadValido);
+    process.env.JWT_SECRET_KEY = SEGREDO_ABAIXO_LIMITE;
+    const tokenAbaixo = assinarCom(SEGREDO_ABAIXO_LIMITE, payloadValido);
+    expect(verificarAssinatura(tokenAbaixo)).toMatchObject({ valido: false });
 
-    expect(verificarAssinatura(token)).toMatchObject({ valido: false });
+    process.env.JWT_SECRET_KEY = SEGREDO_LIMITE;
+    const tokenNoLimite = assinarCom(SEGREDO_LIMITE, payloadValido);
+    expect(verificarAssinatura(tokenNoLimite)).toMatchObject({ valido: true });
   });
 
   it("rejeita token assinado com chave vazia", () => {

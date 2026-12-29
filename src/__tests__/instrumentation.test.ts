@@ -2,7 +2,8 @@
 import { register } from "../instrumentation";
 
 const SEGREDO_VALIDO = Buffer.alloc(48, 7).toString("base64");
-const SEGREDO_CURTO = Buffer.alloc(16, 1).toString("base64");
+const SEGREDO_LIMITE = Buffer.alloc(32, 5).toString("base64");
+const SEGREDO_CURTO = Buffer.alloc(31, 1).toString("base64");
 
 const envOriginal = {
   JWT_SECRET_KEY: process.env.JWT_SECRET_KEY,
@@ -56,6 +57,9 @@ describe("instrumentation register", () => {
   });
 
   it("registra sem erro com configuração válida", async () => {
+    await expect(register()).resolves.toBeUndefined();
+
+    process.env.JWT_SECRET_KEY = SEGREDO_LIMITE;
     await expect(register()).resolves.toBeUndefined();
   });
 });
