@@ -28,7 +28,7 @@ export const lancamentoContaService = {
       size: request.size.toString(),
     });
 
-    const url = `/api/proxy/v1/contas/${request.idConta}/lancamentos?${params.toString()}`;
+    const url = `/api/proxy/v1/contas/${encodeURIComponent(request.idConta)}/lancamentos?${params.toString()}`;
 
     const response = await fetch(url, {
       method: "GET",
@@ -47,7 +47,7 @@ export const lancamentoContaService = {
   cadastrar: async (
     request: CadastrarLancamentoContaRequest,
   ): Promise<CadastrarLancamentoContaResponse> => {
-    const url = `/api/proxy/v1/contas/${request.idConta}/lancamentos`;
+    const url = `/api/proxy/v1/contas/${encodeURIComponent(request.idConta)}/lancamentos`;
 
     const response = await fetch(url, {
       method: "POST",
@@ -64,7 +64,7 @@ export const lancamentoContaService = {
     idLancamento: string,
     request: CadastrarLancamentoContaRequest,
   ): Promise<AlterarLancamentoContaResponse> => {
-    const url = `/api/proxy/v1/contas/lancamentos/${idLancamento}`;
+    const url = `/api/proxy/v1/contas/lancamentos/${encodeURIComponent(idLancamento)}`;
 
     const response = await fetch(url, {
       method: "PUT",
@@ -80,7 +80,7 @@ export const lancamentoContaService = {
   obter: async (
     idLancamento: string,
   ): Promise<ObterLancamentoContaResponse> => {
-    const url = `/api/proxy/v1/contas/lancamentos/${idLancamento}`;
+    const url = `/api/proxy/v1/contas/lancamentos/${encodeURIComponent(idLancamento)}`;
 
     const response = await fetch(url, {
       method: "GET",
@@ -93,7 +93,7 @@ export const lancamentoContaService = {
   },
 
   deletar: async (idLancamento: string): Promise<ApiResponse<void>> => {
-    const url = `/api/proxy/v1/contas/lancamentos/${idLancamento}`;
+    const url = `/api/proxy/v1/contas/lancamentos/${encodeURIComponent(idLancamento)}`;
 
     const response = await fetch(url, {
       method: "DELETE",

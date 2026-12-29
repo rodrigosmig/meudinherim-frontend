@@ -25,7 +25,7 @@ export const faturasService = {
       size: request.size.toString(),
     });
 
-    const url = `/api/proxy/v1/cartoes/${request.idCartao}/faturas?${params.toString()}`;
+    const url = `/api/proxy/v1/cartoes/${encodeURIComponent(request.idCartao)}/faturas?${params.toString()}`;
 
     const response = await fetch(url, {
       method: "GET",
@@ -45,7 +45,7 @@ export const faturasService = {
     idCartao: string,
     idFatura: string,
   ): Promise<ObterFaturaResponse> => {
-    const url = `/api/proxy/v1/cartoes/${idCartao}/faturas/${idFatura}`;
+    const url = `/api/proxy/v1/cartoes/${encodeURIComponent(idCartao)}/faturas/${encodeURIComponent(idFatura)}`;
 
     const response = await fetch(url, {
       method: "GET",
@@ -62,7 +62,7 @@ export const faturasService = {
     idFatura: string,
     request: PagamentoParcialFaturaRequest,
   ): Promise<ApiResponse<void>> => {
-    const url = `/api/proxy/v1/cartoes/${idCartao}/faturas/${idFatura}/pagamento-parcial`;
+    const url = `/api/proxy/v1/cartoes/${encodeURIComponent(idCartao)}/faturas/${encodeURIComponent(idFatura)}/pagamento-parcial`;
 
     const response = await fetch(url, {
       method: "POST",
@@ -80,7 +80,7 @@ export const faturasService = {
     idFatura: string,
     request: FecharFaturaRequestRequest,
   ): Promise<ApiResponse<void>> => {
-    const url = `/api/proxy/v1/cartoes/${idCartao}/faturas/${idFatura}/fechar-fatura`;
+    const url = `/api/proxy/v1/cartoes/${encodeURIComponent(idCartao)}/faturas/${encodeURIComponent(idFatura)}/fechar-fatura`;
 
     const response = await fetch(url, {
       method: "POST",

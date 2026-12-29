@@ -60,7 +60,7 @@ export const orcamentoService = {
     idOrcamento: string,
     request: CadastrarOrcamentoRequest,
   ): Promise<AlterarOrcamentoResponse> => {
-    const url = `/api/proxy/v1/orcamentos/${idOrcamento}`;
+    const url = `/api/proxy/v1/orcamentos/${encodeURIComponent(idOrcamento)}`;
 
     const response = await fetch(url, {
       method: "PUT",
@@ -74,7 +74,7 @@ export const orcamentoService = {
   },
 
   obter: async (idOrcamento: string): Promise<ObterOrcamentoResponse> => {
-    const url = `/api/proxy/v1/orcamentos/${idOrcamento}`;
+    const url = `/api/proxy/v1/orcamentos/${encodeURIComponent(idOrcamento)}`;
 
     const response = await fetch(url, {
       method: "GET",
@@ -87,7 +87,7 @@ export const orcamentoService = {
   },
 
   deletar: async (idOrcamento: string): Promise<ApiResponse<void>> => {
-    const url = `/api/proxy/v1/orcamentos/${idOrcamento}`;
+    const url = `/api/proxy/v1/orcamentos/${encodeURIComponent(idOrcamento)}`;
 
     const response = await fetch(url, {
       method: "DELETE",
