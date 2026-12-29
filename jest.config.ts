@@ -31,7 +31,6 @@ export default {
     "<rootDir>/.next/",
     "<rootDir>/src/components/primitives/",
     "<rootDir>/src/lib/",
-    "<rootDir>/legacy/",
     "<rootDir>/.claude/",
   ],
   collectCoverageFrom: [

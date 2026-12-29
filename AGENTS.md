@@ -2,7 +2,7 @@
 
 ## Big picture
 - Next.js 16 App Router project in `src/app`; authenticated pages live under `src/app/(protected)` and public auth flows live in route folders like `src/app/login`.
-- This repo is in migration: `legacy/` contains old pages/hooks/components and is excluded from lint, tests, and TS (`eslint.config.mjs`, `jest.config.ts`, `tsconfig.json`). Prefer `src/` for new work.
+- Prefer `src/` for new work.
 - UI is built from local primitives (`src/components/primitives/*`) + Tailwind v4 tokens in `src/app/globals.css` (`@theme` custom colors).
 - Naming/domain language is Portuguese (`contas`, `lancamentos`, `categorias`), including API fields and user-facing text.
 
