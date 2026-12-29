@@ -70,7 +70,7 @@ describe("token-helper", () => {
   });
 
   it("rejeita verificação quando JWT_SECRET_KEY está ausente ou vazia", () => {
-    const token = assinarCom(SEGREDO_VALIDO, payloadValido);
+    const token = assinarCom("", payloadValido);
 
     delete process.env.JWT_SECRET_KEY;
     expect(verificarAssinatura(token)).toMatchObject({ valido: false });
@@ -93,6 +93,10 @@ describe("token-helper", () => {
   it("rejeita token assinado com chave vazia", () => {
     const token = assinarCom("", payloadValido);
 
+    delete process.env.JWT_SECRET_KEY;
+    expect(verificarAssinatura(token)).toMatchObject({ valido: false });
+
+    process.env.JWT_SECRET_KEY = "";
     expect(verificarAssinatura(token)).toMatchObject({ valido: false });
   });
 
