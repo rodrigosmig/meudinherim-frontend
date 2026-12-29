@@ -2,7 +2,7 @@
 
 ## Big picture
 - Next.js 16 App Router project in `src/app`; authenticated pages live under `src/app/(protected)` and public auth flows live in route folders like `src/app/login`.
-- This repo is in migration: `legacy/` contains old pages/hooks/components and is excluded from lint, tests, and TS (`eslint.config.mjs`, `jest.config.ts`, `tsconfig.json`). Prefer `src/` for new work.
+- Prefer `src/` for new work.
 - UI is built from local primitives (`src/components/primitives/*`) + Tailwind v4 tokens in `src/app/globals.css` (`@theme` custom colors).
 - Naming/domain language is Portuguese (`contas`, `lancamentos`, `categorias`), including API fields and user-facing text.
 
@@ -48,7 +48,7 @@
 ## Testing specifics
 - Jest + RTL with jsdom (`jest.config.ts`, `jest.setup.ts`); import `render` from `src/helpers/test/test-helper.tsx`.
 - Path alias `@/` is mapped for tests and TS.
-- Coverage/test ignores include `src/services/`, `src/hooks/`, `src/providers/`, `src/contexts/`, `src/components/primitives/`, `src/lib/`, and `legacy/` (tests); plus coverage collection ignores `src/helpers/**`, `src/app/**/route.ts`, `src/app/**/layout.tsx`, and `src/proxy.ts`.
+- Coverage ignores include `src/helpers/**`, `src/services/`, `src/hooks/`, `src/providers/`, `src/contexts/`, `src/components/primitives/`, `src/lib/`, `src/app/**/route.ts`, `src/app/**/layout.tsx`, and `src/proxy.ts`; tests ignore `src/components/primitives/` and `src/lib/`. Services are testable under `src/services/__tests__/`.
 
 ## Error handling in mutations (React Query)
 

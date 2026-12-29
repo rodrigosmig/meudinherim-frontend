@@ -1,3 +1,4 @@
+import { montarUrlAvatarGerada, urlAvatarPermitida } from "@/helpers/avatar-helper";
 import { cn } from "@/helpers/string-helper";
 import { ComponentProps } from "react";
 
@@ -24,11 +25,9 @@ export function Avatar({
   alt,
   ...props
 }: AvatarProps) {
-  // Converte o nome para o formato esperado pela API (espaços para +)
-  const formattedName = name?.replace(/\s+/g, '+') || 'User';
-
-  // Constrói a URL do avatar apenas se não houver src
-  const avatarUrl = src || `https://ui-avatars.com/api/?name=${formattedName}&background=${backgroundColor}&color=${textColor}&size=${size}`;
+  const avatarUrl =
+    urlAvatarPermitida(src) ??
+    montarUrlAvatarGerada(name, { size, backgroundColor, textColor });
 
   // Classes base para o avatar
   const baseClasses = cn(

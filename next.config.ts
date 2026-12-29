@@ -1,7 +1,17 @@
 import type { NextConfig } from "next";
 
+import { headersSeguranca } from "./src/helpers/security-headers-helper";
+
 const nextConfig: NextConfig = {
-  /* config options here */
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: headersSeguranca(),
+      },
+    ];
+  },
 };
 
 export default nextConfig;

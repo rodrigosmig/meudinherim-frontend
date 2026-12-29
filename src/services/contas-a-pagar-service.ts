@@ -69,7 +69,7 @@ export const contasAPagarService = {
     idContaAPagar: string,
     request: CadastrarContaAgendadaRequest,
   ): Promise<AlterarContaAPagarResponse> => {
-    const url = `/api/proxy/v1/contas-a-pagar/${idContaAPagar}`;
+    const url = `/api/proxy/v1/contas-a-pagar/${encodeURIComponent(idContaAPagar)}`;
 
     const response = await fetch(url, {
       method: "PUT",
@@ -83,7 +83,7 @@ export const contasAPagarService = {
   },
 
   obter: async (idContaAPagar: string): Promise<ObterContaAPagarResponse> => {
-    const url = `/api/proxy/v1/contas-a-pagar/${idContaAPagar}`;
+    const url = `/api/proxy/v1/contas-a-pagar/${encodeURIComponent(idContaAPagar)}`;
 
     const response = await fetch(url, {
       method: "GET",
@@ -96,7 +96,7 @@ export const contasAPagarService = {
   },
 
   deletar: async (idContaAPagar: string): Promise<ApiResponse<void>> => {
-    const url = `/api/proxy/v1/contas-a-pagar/${idContaAPagar}`;
+    const url = `/api/proxy/v1/contas-a-pagar/${encodeURIComponent(idContaAPagar)}`;
 
     const response = await fetch(url, {
       method: "DELETE",
@@ -112,7 +112,7 @@ export const contasAPagarService = {
     idContaAPagar: string,
     request: PagarContaAgendadaRequest,
   ): Promise<ApiResponse<void>> => {
-    const url = `/api/proxy/v1/contas-a-pagar/pagamento/${idContaAPagar}`;
+    const url = `/api/proxy/v1/contas-a-pagar/pagamento/${encodeURIComponent(idContaAPagar)}`;
 
     const response = await fetch(url, {
       method: "POST",
@@ -138,7 +138,7 @@ export const contasAPagarService = {
 
     params.append("tipoPagamento", tipoPagamento);
 
-    const url = `/api/proxy/v1/contas-a-pagar/pagamento/cancelar/${idContaAPagar}?${params.toString()}`;
+    const url = `/api/proxy/v1/contas-a-pagar/pagamento/cancelar/${encodeURIComponent(idContaAPagar)}?${params.toString()}`;
 
     const response = await fetch(url, {
       method: "POST",

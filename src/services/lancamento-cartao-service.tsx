@@ -15,7 +15,7 @@ export const lancamentoCartaoService = {
       size: request.size.toString(),
     });
 
-    const url = `/api/proxy/v1/cartoes/${request.idCartao}/faturas/${request.idFatura}/lancamentos?${params.toString()}`;
+    const url = `/api/proxy/v1/cartoes/${encodeURIComponent(request.idCartao)}/faturas/${encodeURIComponent(request.idFatura)}/lancamentos?${params.toString()}`;
 
     const response = await fetch(url, {
       method: "GET",
@@ -34,7 +34,7 @@ export const lancamentoCartaoService = {
   cadastrar: async (
     request: CadastrarLancamentoCartaoRequest,
   ): Promise<CadastrarLancamentoCartaoResponse> => {
-    const url = `/api/proxy/v1/cartoes/${request.idConta}/lancamentos`;
+    const url = `/api/proxy/v1/cartoes/${encodeURIComponent(request.idConta)}/lancamentos`;
 
     const response = await fetch(url, {
       method: "POST",
@@ -53,7 +53,7 @@ export const lancamentoCartaoService = {
     idLancamento: string,
     request: AlterarLancamentoCartaoRequest,
   ): Promise<AlterarLancamentoCartaoResponse> => {
-    const url = `/api/proxy/v1/cartoes/lancamentos/${idLancamento}`;
+    const url = `/api/proxy/v1/cartoes/lancamentos/${encodeURIComponent(idLancamento)}`;
 
     const response = await fetch(url, {
       method: "PUT",
@@ -69,7 +69,7 @@ export const lancamentoCartaoService = {
   },
 
   deletar: async (idLancamento: string): Promise<ApiResponse<void>> => {
-    const url = `/api/proxy/v1/cartoes/lancamentos/${idLancamento}`;
+    const url = `/api/proxy/v1/cartoes/lancamentos/${encodeURIComponent(idLancamento)}`;
 
     const response = await fetch(url, {
       method: "DELETE",
@@ -86,7 +86,7 @@ export const lancamentoCartaoService = {
     idLancamento: string,
     idParcelas: string[],
   ): Promise<ApiResponse<void>> => {
-    const url = `/api/proxy/v1/cartoes/${idCartao}/lancamentos/${idLancamento}/antecipar`;
+    const url = `/api/proxy/v1/cartoes/${encodeURIComponent(idCartao)}/lancamentos/${encodeURIComponent(idLancamento)}/antecipar`;
 
     const response = await fetch(url, {
       method: "POST",

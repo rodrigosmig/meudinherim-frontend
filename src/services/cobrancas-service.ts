@@ -64,7 +64,7 @@ export const cobrancasService = {
     uuid: string,
     req: GerarContaAPagarRequest,
   ): Promise<ApiResponse<GerarContaAPagarResponse>> => {
-    const url = `/api/proxy/v1/cobrancas/${uuid}/gerar-conta-pagar`;
+    const url = `/api/proxy/v1/cobrancas/${encodeURIComponent(uuid)}/gerar-conta-pagar`;
 
     const response = await fetch(url, {
       method: "POST",
@@ -81,7 +81,7 @@ export const cobrancasService = {
   },
 
   cancelar: async (uuid: string): Promise<ApiResponse<void>> => {
-    const url = `/api/proxy/v1/cobrancas/${uuid}`;
+    const url = `/api/proxy/v1/cobrancas/${encodeURIComponent(uuid)}`;
 
     const response = await fetch(url, {
       method: "DELETE",
@@ -94,7 +94,7 @@ export const cobrancasService = {
   },
 
   marcarComoPaga: async (uuid: string): Promise<ApiResponse<void>> => {
-    const url = `/api/proxy/v1/cobrancas/${uuid}/pagar`;
+    const url = `/api/proxy/v1/cobrancas/${encodeURIComponent(uuid)}/pagar`;
 
     const response = await fetch(url, {
       method: "PATCH",

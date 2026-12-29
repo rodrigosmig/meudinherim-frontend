@@ -65,7 +65,7 @@ export const categoriasService = {
     idCategoria: string,
     request: CadastrarCategoriaRequest,
   ): Promise<AlterarCategoriaResponse> => {
-    const url = `/api/proxy/v1/categorias/${idCategoria}`;
+    const url = `/api/proxy/v1/categorias/${encodeURIComponent(idCategoria)}`;
 
     const response = await fetch(url, {
       method: "PUT",
@@ -79,7 +79,7 @@ export const categoriasService = {
   },
 
   obter: async (idCategoria: string): Promise<ObterCategoriaResponse> => {
-    const url = `/api/proxy/v1/categorias/${idCategoria}`;
+    const url = `/api/proxy/v1/categorias/${encodeURIComponent(idCategoria)}`;
 
     const response = await fetch(url, {
       method: "GET",
@@ -92,7 +92,7 @@ export const categoriasService = {
   },
 
   deletar: async (idCategoria: string): Promise<ApiResponse<void>> => {
-    const url = `/api/proxy/v1/categorias/${idCategoria}`;
+    const url = `/api/proxy/v1/categorias/${encodeURIComponent(idCategoria)}`;
 
     const response = await fetch(url, {
       method: "DELETE",
@@ -105,7 +105,7 @@ export const categoriasService = {
   },
 
   ativar: async (idCategoria: string): Promise<ApiResponse<void>> => {
-    const url = `/api/proxy/v1/categorias/${idCategoria}/ativar`;
+    const url = `/api/proxy/v1/categorias/${encodeURIComponent(idCategoria)}/ativar`;
 
     const response = await fetch(url, {
       method: "PATCH",
@@ -118,7 +118,7 @@ export const categoriasService = {
   },
 
   desativar: async (idCategoria: string): Promise<ApiResponse<void>> => {
-    const url = `/api/proxy/v1/categorias/${idCategoria}/desativar`;
+    const url = `/api/proxy/v1/categorias/${encodeURIComponent(idCategoria)}/desativar`;
 
     const response = await fetch(url, {
       method: "PATCH",

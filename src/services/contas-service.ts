@@ -62,7 +62,7 @@ export const contasService = {
     idConta: string,
     request: CadastrarContaRequest,
   ): Promise<AlterarContaResponse> => {
-    const url = `/api/proxy/v1/contas/${idConta}`;
+    const url = `/api/proxy/v1/contas/${encodeURIComponent(idConta)}`;
 
     const response = await fetch(url, {
       method: "PUT",
@@ -76,7 +76,7 @@ export const contasService = {
   },
 
   obter: async (idConta: string): Promise<ObterContaResponse> => {
-    const url = `/api/proxy/v1/contas/${idConta}`;
+    const url = `/api/proxy/v1/contas/${encodeURIComponent(idConta)}`;
 
     const response = await fetch(url, {
       method: "GET",
@@ -89,7 +89,7 @@ export const contasService = {
   },
 
   deletar: async (idConta: string): Promise<ApiResponse<void>> => {
-    const url = `/api/proxy/v1/contas/${idConta}`;
+    const url = `/api/proxy/v1/contas/${encodeURIComponent(idConta)}`;
 
     const response = await fetch(url, {
       method: "DELETE",
@@ -102,7 +102,7 @@ export const contasService = {
   },
 
   ativar: async (idConta: string): Promise<ApiResponse<void>> => {
-    const url = `/api/proxy/v1/contas/${idConta}/ativar`;
+    const url = `/api/proxy/v1/contas/${encodeURIComponent(idConta)}/ativar`;
 
     const response = await fetch(url, {
       method: "PATCH",
@@ -115,7 +115,7 @@ export const contasService = {
   },
 
   desativar: async (idConta: string): Promise<ApiResponse<void>> => {
-    const url = `/api/proxy/v1/contas/${idConta}/desativar`;
+    const url = `/api/proxy/v1/contas/${encodeURIComponent(idConta)}/desativar`;
 
     const response = await fetch(url, {
       method: "PATCH",

@@ -20,7 +20,7 @@ export const notificacaoService = {
   },
 
   marcarComoLida: async (idNotificacao: string): Promise<ApiResponse<void>> => {
-    const url = `/api/proxy/v1/notificacoes/${idNotificacao}/marcar-como-lida`;
+    const url = `/api/proxy/v1/notificacoes/${encodeURIComponent(idNotificacao)}/marcar-como-lida`;
 
     const response = await fetch(url, {
       method: "PATCH",

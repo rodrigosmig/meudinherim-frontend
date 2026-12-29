@@ -75,7 +75,7 @@ export const conexoesService = {
   },
 
   aceitar: async (uuid: string): Promise<ApiResponse<void>> => {
-    const url = `/api/proxy/v1/conexoes/${uuid}/aceitar`;
+    const url = `/api/proxy/v1/conexoes/${encodeURIComponent(uuid)}/aceitar`;
 
     const response = await fetch(url, {
       method: "PATCH",
@@ -88,7 +88,7 @@ export const conexoesService = {
   },
 
   recusar: async (uuid: string): Promise<ApiResponse<void>> => {
-    const url = `/api/proxy/v1/conexoes/${uuid}/recusar`;
+    const url = `/api/proxy/v1/conexoes/${encodeURIComponent(uuid)}/recusar`;
 
     const response = await fetch(url, {
       method: "PATCH",
@@ -101,7 +101,7 @@ export const conexoesService = {
   },
 
   remover: async (uuid: string): Promise<ApiResponse<void>> => {
-    const url = `/api/proxy/v1/conexoes/${uuid}`;
+    const url = `/api/proxy/v1/conexoes/${encodeURIComponent(uuid)}`;
 
     const response = await fetch(url, {
       method: "DELETE",

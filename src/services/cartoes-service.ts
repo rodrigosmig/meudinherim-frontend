@@ -62,7 +62,7 @@ export const cartoesService = {
     idCartao: string,
     request: CadastrarCartaoRequest,
   ): Promise<AlterarCartaoResponse> => {
-    const url = `/api/proxy/v1/cartoes/${idCartao}`;
+    const url = `/api/proxy/v1/cartoes/${encodeURIComponent(idCartao)}`;
 
     const response = await fetch(url, {
       method: "PUT",
@@ -76,7 +76,7 @@ export const cartoesService = {
   },
 
   obter: async (idCartao: string): Promise<ObterCartaoResponse> => {
-    const url = `/api/proxy/v1/cartoes/${idCartao}`;
+    const url = `/api/proxy/v1/cartoes/${encodeURIComponent(idCartao)}`;
 
     const response = await fetch(url, {
       method: "GET",
@@ -89,7 +89,7 @@ export const cartoesService = {
   },
 
   ativar: async (idCartao: string): Promise<ApiResponse<void>> => {
-    const url = `/api/proxy/v1/cartoes/${idCartao}/ativar`;
+    const url = `/api/proxy/v1/cartoes/${encodeURIComponent(idCartao)}/ativar`;
 
     const response = await fetch(url, {
       method: "PATCH",
@@ -102,7 +102,7 @@ export const cartoesService = {
   },
 
   desativar: async (idCartao: string): Promise<ApiResponse<void>> => {
-    const url = `/api/proxy/v1/cartoes/${idCartao}/desativar`;
+    const url = `/api/proxy/v1/cartoes/${encodeURIComponent(idCartao)}/desativar`;
 
     const response = await fetch(url, {
       method: "PATCH",

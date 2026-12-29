@@ -60,17 +60,17 @@ export const validarCodigoSchema = z.object({
 
 export type ValidarCodigoFormValue = z.infer<typeof validarCodigoSchema>;
 
-const TokenPayloadSchema = z.object({
+export const TokenPayloadSchema = z.object({
   user: z.object({
-    id: z.string(),
+    id: z.string().min(1),
     nome: z.string(),
     email: z.email(),
     ativaNotificacao: z.boolean().optional(),
-    avatar: z.string().optional(),
+    avatar: z.string().nullable().optional(),
   }),
   sub: z.string().optional(),
   iat: z.number().optional(),
-  exp: z.number().optional(),
+  exp: z.number(),
 });
 
 export type TokenPayload = z.infer<typeof TokenPayloadSchema>;
