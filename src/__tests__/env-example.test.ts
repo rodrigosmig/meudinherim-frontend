@@ -34,7 +34,7 @@ describe(".env.example", () => {
     const comentario = comentariosAcimaDo("NEXT_PUBLIC_BASE_URL");
 
     expect(comentario).toMatch(/obrigat[óo]ria/i);
-    expect(comentario).toMatch(/https/);
+    expect(comentario).toMatch(/https:\/\/[^\s]+/);
     expect(comentario).toContain("http://localhost:8080");
   });
 
