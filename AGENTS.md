@@ -48,7 +48,7 @@
 ## Testing specifics
 - Jest + RTL with jsdom (`jest.config.ts`, `jest.setup.ts`); import `render` from `src/helpers/test/test-helper.tsx`.
 - Path alias `@/` is mapped for tests and TS.
-- Coverage/test ignores include `src/services/`, `src/hooks/`, `src/providers/`, `src/contexts/`, `src/components/primitives/`, `src/lib/`, and `legacy/` (tests); plus coverage collection ignores `src/helpers/**`, `src/app/**/route.ts`, `src/app/**/layout.tsx`, and `src/proxy.ts`.
+- Coverage ignores include `src/helpers/**`, `src/services/`, `src/hooks/`, `src/providers/`, `src/contexts/`, `src/components/primitives/`, `src/lib/`, `src/app/**/route.ts`, `src/app/**/layout.tsx`, and `src/proxy.ts`; tests ignore `src/components/primitives/` and `src/lib/`. Services are testable under `src/services/__tests__/`.
 
 ## Error handling in mutations (React Query)
 
