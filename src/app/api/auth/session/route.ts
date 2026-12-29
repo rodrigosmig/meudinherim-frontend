@@ -6,13 +6,13 @@ export async function GET() {
   const token = await getSessionToken();
 
   if (!token) {
-    return NextResponse.json({ authenticated: false });
+    return NextResponse.json({ authenticated: false }, { status: 401 });
   }
 
   const verification = verificarAssinatura(token);
 
   if (!verification.valido) {
-    return NextResponse.json({ authenticated: false });
+    return NextResponse.json({ authenticated: false }, { status: 401 });
   }
 
   return NextResponse.json({
