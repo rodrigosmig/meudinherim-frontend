@@ -1,7 +1,7 @@
 /** @jest-environment node */
 import { clearSessionToken, getSessionToken } from "@/helpers/session-server-helper";
 import { isValidToken } from "@/helpers/token-helper";
-import { GET, POST } from "../route";
+import { GET, PATCH, POST, PUT } from "../route";
 
 jest.mock("@/helpers/session-server-helper", () => ({
   getSessionToken: jest.fn(),
@@ -30,8 +30,10 @@ function respostaJson(data: unknown, status = 200) {
   };
 }
 
+const executores = { GET, POST, PUT, PATCH };
+
 function chamar(
-  metodo: "GET" | "POST",
+  metodo: "GET" | "POST" | "PUT" | "PATCH",
   path: string[],
   opcoes: { headers?: Record<string, string>; body?: string; search?: string } = {},
 ) {
@@ -44,9 +46,7 @@ function chamar(
     },
   );
 
-  return metodo === "GET"
-    ? GET(request, contexto(path))
-    : POST(request, contexto(path));
+  return executores[metodo](request, contexto(path));
 }
 
 beforeAll(() => {
@@ -237,18 +237,42 @@ describe("proxy /api/proxy/[...path]", () => {
     }
   });
 
-  it("encaminha corpo e Content-Type em POST", async () => {
-    const corpo = JSON.stringify({ nome: "Nova conta" });
+  it("encaminha corpo e Content-Type em POST, PUT, PATCH e multipart", async () => {
+    for (const metodo of ["POST", "PUT", "PATCH"] as const) {
+      mockFetch.mockClear();
+      const corpo = JSON.stringify({ nome: `Conta ${metodo}` });
 
-    await chamar("POST", ["v1", "contas"], {
-      headers: { "Content-Type": "application/json" },
-      body: corpo,
-    });
+      await chamar(metodo, ["v1", "contas"], {
+        headers: { "Content-Type": "application/json" },
+        body: corpo,
+      });
+
+      const [, init] = mockFetch.mock.calls[0];
+      const headers = init.headers as Headers;
+      expect({ esperado: metodo, method: init.method }).toEqual({
+        esperado: metodo,
+        method: metodo,
+      });
+      expect(headers.get("content-type")).toBe("application/json");
+      expect(await new Response(init.body).text()).toBe(corpo);
+    }
+
+    mockFetch.mockClear();
+    const formData = new FormData();
+    formData.append("nome", "Conta multipart");
+    const requestMultipart = new Request(
+      "http://localhost/api/proxy/v1/contas",
+      { method: "POST", body: formData },
+    );
+
+    await POST(requestMultipart, contexto(["v1", "contas"]));
 
     const [, init] = mockFetch.mock.calls[0];
     const headers = init.headers as Headers;
     expect(init.method).toBe("POST");
-    expect(headers.get("content-type")).toBe("application/json");
-    expect(await new Response(init.body).text()).toBe(corpo);
+    expect(headers.get("content-type")).toMatch(
+      /^multipart\/form-data; boundary=/,
+    );
+    expect(await new Response(init.body).text()).toContain("Conta multipart");
   });
 });
