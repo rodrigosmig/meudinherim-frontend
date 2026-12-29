@@ -34,6 +34,20 @@ describe("TokenPayloadSchema", () => {
     expect(TokenPayloadSchema.safeParse(payload).success).toBe(false);
   });
 
+  it("aceita avatar nulo retornado pelo backend para usuários sem imagem", () => {
+    const payload = {
+      ...payloadValido,
+      user: { ...payloadValido.user, avatar: null },
+    };
+
+    const resultado = TokenPayloadSchema.safeParse(payload);
+
+    expect(resultado.success).toBe(true);
+    if (resultado.success) {
+      expect(resultado.data.user.avatar).toBeNull();
+    }
+  });
+
   it("aceita payload completo com exp numérico", () => {
     const resultado = TokenPayloadSchema.safeParse(payloadValido);
 

@@ -66,7 +66,7 @@ export const TokenPayloadSchema = z.object({
     nome: z.string(),
     email: z.email(),
     ativaNotificacao: z.boolean().optional(),
-    avatar: z.string().optional(),
+    avatar: z.string().nullable().optional(),
   }),
   sub: z.string().optional(),
   iat: z.number().optional(),

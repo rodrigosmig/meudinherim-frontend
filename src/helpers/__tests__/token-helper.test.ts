@@ -158,6 +158,19 @@ describe("token-helper", () => {
     }
   });
 
+  it("aceita token válido com avatar nulo", () => {
+    const token = assinarCom(SEGREDO_VALIDO, {
+      ...payloadValido,
+      user: { ...payloadValido.user, ativaNotificacao: false, avatar: null },
+    });
+    const resultado = verificarAssinatura(token);
+
+    expect(resultado.valido).toBe(true);
+    if (resultado.valido) {
+      expect(resultado.payload.user.avatar).toBeNull();
+    }
+  });
+
   it("aceita token válido e retorna payload tipado com exp", () => {
     const token = assinarCom(SEGREDO_VALIDO, payloadValido);
     const resultado = verificarAssinatura(token);
