@@ -1,8 +1,7 @@
 import { getApiBaseUrl } from "@/helpers/route-helpers";
 import { getSessionToken, setSessionToken } from "@/helpers/session-server-helper";
-import { verificarAssinatura } from "@/helpers/token-helper";
+import { assinarToken, verificarAssinatura } from "@/helpers/token-helper";
 import { AlterarImagemData } from "@/types/usuario";
-import jwt from "jsonwebtoken";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -36,12 +35,13 @@ export async function POST(request: Request) {
 
     const urlAvatar = (payload?.data as AlterarImagemData)?.urlAvatar;
     if (urlAvatar) {
-      const currentPayload = verification.payload;
-      const { iat, ...rest } = currentPayload as typeof currentPayload & { iat?: number };
-      const newTokenPayload = { ...rest, user: { ...rest.user, avatar: urlAvatar } };
-
-      const secretKey = process.env.JWT_SECRET_KEY || "";
-      const newToken = jwt.sign(newTokenPayload, Buffer.from(secretKey, "base64"), { algorithm: "HS256" });
+      const newToken = assinarToken(
+        {
+          user: { ...verification.payload.user, avatar: urlAvatar },
+          sub: verification.payload.sub,
+        },
+        "1h",
+      );
       await setSessionToken(newToken);
     }
 
