@@ -16,5 +16,29 @@ export const AUTH_REDIRECT_WHEN_AUTHENTICATED = "/";
 export const AUTH_REDIRECT_WHEN_UNAUTHENTICATED = "/login";
 
 export function getApiBaseUrl() {
-  return process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:8080";
+  const valor = process.env.NEXT_PUBLIC_BASE_URL?.trim();
+
+  if (!valor) {
+    throw new Error("NEXT_PUBLIC_BASE_URL não configurada.");
+  }
+
+  let url: URL;
+  try {
+    url = new URL(valor);
+  } catch {
+    throw new Error("NEXT_PUBLIC_BASE_URL inválida.");
+  }
+
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error("NEXT_PUBLIC_BASE_URL inválida: use http ou https.");
+  }
+
+  const emProducao = process.env.NODE_ENV === "production";
+  const emBuildProducao = process.env.NEXT_PHASE === "phase-production-build";
+
+  if (emProducao && !emBuildProducao && url.protocol !== "https:") {
+    throw new Error("NEXT_PUBLIC_BASE_URL deve usar https em produção.");
+  }
+
+  return `${url.origin}${url.pathname}`.replace(/\/+$/, "");
 }
