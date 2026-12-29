@@ -93,6 +93,8 @@ describe("proxy de rotas", () => {
   });
 
   it("rejeita cookie com token assinado com chave vazia", () => {
+    delete process.env.JWT_SECRET_KEY;
+
     const response = proxy(criarRequest("/", tokenCom("")));
 
     expect(response.status).toBe(307);

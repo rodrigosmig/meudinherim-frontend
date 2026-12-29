@@ -41,6 +41,7 @@ afterAll(() => {
 describe("GET /api/auth/session", () => {
   it("retorna 401 para token assinado com chave vazia", async () => {
     mockGetSessionToken.mockResolvedValue(assinar(""));
+    delete process.env.JWT_SECRET_KEY;
 
     const response = await GET();
 
