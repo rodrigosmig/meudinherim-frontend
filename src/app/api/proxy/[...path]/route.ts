@@ -1,3 +1,8 @@
+import {
+  montarUrlUpstream,
+  resolverRecursoBase,
+  validarSegmentosPath,
+} from "@/helpers/proxy-path-helper";
 import { getApiBaseUrl } from "@/helpers/route-helpers";
 import {
   clearSessionToken,
@@ -28,6 +33,15 @@ const ALLOWED_RESOURCES = new Set([
   "perfil",
 ]);
 
+const ALLOWED_REQUEST_HEADERS = [
+  "accept",
+  "accept-language",
+  "content-type",
+  "if-none-match",
+  "if-modified-since",
+  "range",
+];
+
 async function proxy(request: Request, path: string[]) {
   const token = await getSessionToken();
   const tokenIsValid = isValidToken(token);
@@ -43,11 +57,17 @@ async function proxy(request: Request, path: string[]) {
 
     return NextResponse.json({ message: "Não autenticado." }, { status: 401 });
   }
+
   const url = new URL(request.url);
-  // validate requested path against allowlist
-  const normalized = path.map((p) => String(p).toLowerCase());
-  const base =
-    normalized[0] === "v1" ? (normalized[1] ?? "") : (normalized[0] ?? "");
+
+  if (!validarSegmentosPath(path)) {
+    return NextResponse.json(
+      { message: "Recurso não permitido." },
+      { status: 403 },
+    );
+  }
+
+  const base = resolverRecursoBase(path);
 
   if (!base || !ALLOWED_RESOURCES.has(base)) {
     return NextResponse.json(
@@ -55,25 +75,27 @@ async function proxy(request: Request, path: string[]) {
       { status: 403 },
     );
   }
-  const upstreamUrl = `${getApiBaseUrl()}/${path.join("/")}${url.search}`;
 
-  const headers = new Headers(request.headers);
+  const baseUrl = getApiBaseUrl();
+  let upstreamUrl: string;
+  try {
+    upstreamUrl = montarUrlUpstream(baseUrl, path, url.search);
+  } catch {
+    return NextResponse.json(
+      { message: "Recurso não permitido." },
+      { status: 403 },
+    );
+  }
+
+  const headers = new Headers();
+  for (const nome of ALLOWED_REQUEST_HEADERS) {
+    const valor = request.headers.get(nome);
+    if (valor !== null) {
+      headers.set(nome, valor);
+    }
+  }
   headers.set("Authorization", `Bearer ${token}`);
   headers.set("Accept-Language", "pt-BR");
-
-  // Remove hop-by-hop headers that must NOT be forwarded.
-  // Undici (Node.js fetch) owns Transfer-Encoding and rejects
-  // any attempt to set it manually with UND_ERR_INVALID_ARG.
-  // Vercel's infrastructure may expose it on incoming requests;
-  // forwarding it breaks all body-less requests (DELETE, POST
-  // without body, PATCH) that go through this proxy.
-  headers.delete("host");
-  headers.delete("transfer-encoding");
-  headers.delete("connection");
-  headers.delete("keep-alive");
-  headers.delete("te");
-  headers.delete("trailer");
-  headers.delete("upgrade");
 
   const method = request.method.toUpperCase();
   const hasBody =
