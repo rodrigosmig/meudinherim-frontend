@@ -1,8 +1,7 @@
 import { getApiBaseUrl } from "@/helpers/route-helpers";
 import { getSessionToken, setSessionToken } from "@/helpers/session-server-helper";
-import { verificarAssinatura } from "@/helpers/token-helper";
+import { assinarToken, verificarAssinatura } from "@/helpers/token-helper";
 import { AlterarPerfilRequest, AlterarPerfilData } from "@/types/usuario";
-import jwt from "jsonwebtoken";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -37,12 +36,10 @@ export async function PUT(request: Request) {
 
     const updatedUsuario = (payload?.data as AlterarPerfilData)?.usuario;
     if (updatedUsuario) {
-      const currentPayload = verification.payload;
-      const { iat, ...rest } = currentPayload as typeof currentPayload & { iat?: number };
-      const newTokenPayload = { ...rest, user: updatedUsuario };
-
-      const secretKey = process.env.JWT_SECRET_KEY || "";
-      const newToken = jwt.sign(newTokenPayload, Buffer.from(secretKey, "base64"), { algorithm: "HS256" });
+      const newToken = assinarToken(
+        { user: updatedUsuario, sub: verification.payload.sub },
+        "1h",
+      );
       await setSessionToken(newToken);
     }
 
