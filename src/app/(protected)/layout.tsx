@@ -1,6 +1,7 @@
 import { InitialConfigDataProvider } from "@/providers/data-provider";
 import { DateFilterProvider } from "@/contexts/date-filter-context";
 import { getSessionToken } from "@/helpers/session-server-helper";
+import { verificarAssinatura } from "@/helpers/token-helper";
 import { QueryProvider } from "@/providers/query-provider";
 import { HeaderProvider } from "@/contexts/header-context";
 import { DefaultHeader } from "@/components/header/header";
@@ -14,7 +15,7 @@ export default async function ProtectedLayout({
 }>) {
   const token = await getSessionToken();
 
-  if (!token) {
+  if (!token || !verificarAssinatura(token).valido) {
     redirect("/login");
   }
 
