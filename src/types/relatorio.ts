@@ -1,6 +1,7 @@
 import { ApiFormErrorResponse, ApiResponse } from "./api";
 import { ContaAgendada, TipoPagamento } from "./conta-agendada";
 import { StatusContaAgendada } from "./enum/status-conta-agendada";
+import { TipoRelatorioContaAgendada } from "./enum/tipo-relatorio-conta-agendada";
 import { TipoRelatorioPorCategoria } from "./enum/tipo-relatorio-por-categoria";
 
 export interface RelatorioRequest {
@@ -10,6 +11,7 @@ export interface RelatorioRequest {
 
 export interface RelatorioContasAgendadasRequest extends RelatorioRequest {
   status: StatusContaAgendada;
+  tipo: TipoRelatorioContaAgendada;
 }
 
 export interface RelatorioLancamentosPorCategoriaRequest extends RelatorioRequest {

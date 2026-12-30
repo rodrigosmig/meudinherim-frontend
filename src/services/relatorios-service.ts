@@ -17,6 +17,7 @@ export const relatorioService = {
       inicio: request.inicio,
       fim: request.fim,
       status: request.status.toString(),
+      tipo: request.tipo,
     });
 
     const url = `/api/proxy/v1/relatorios/contas-agendadas/?${params.toString()}`;
