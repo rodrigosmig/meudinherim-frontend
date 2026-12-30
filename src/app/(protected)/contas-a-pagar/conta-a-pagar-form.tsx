@@ -55,6 +55,7 @@ function getDefaultValues(contaAPagar?: ContaAgendada): DefaultValues<ContaAPaga
       periodicidade: Periodicidade.NENHUMA,
       parcelado: false,
       quantidadeParcelas: undefined,
+      isCredito: false,
       tags: [],
     };
   }
@@ -65,7 +66,8 @@ function getDefaultValues(contaAPagar?: ContaAgendada): DefaultValues<ContaAPaga
     dataVencimento: new Date(`${contaAPagar.dataVencimento}T00:00:00`),
     periodicidade: contaAPagar.periodicidade,
     parcelado: contaAPagar.parcelado,
-    quantidadeParcelas: contaAPagar.dadosParcela?.totalDeParcelas,
+    quantidadeParcelas: contaAPagar.parcelado ? contaAPagar.dadosParcela?.totalDeParcelas : undefined,
+    isCredito: contaAPagar.isCredito ?? false,
     tags: contaAPagar.tags ?? [],
   };
 }
@@ -88,6 +90,7 @@ export default function ContaAPagarForm({ contaAPagar, children, open: controlle
 
   const valor = form.watch("valor");
   const parcelado = form.watch("parcelado");
+  const isCredito = form.watch("isCredito");
   const periodicidade = form.watch("periodicidade");
   const quantidadeParcelas = form.watch("quantidadeParcelas");
   const categoriasSaidaOptions = useMemo(
@@ -130,6 +133,7 @@ export default function ContaAPagarForm({ contaAPagar, children, open: controlle
         periodicidade: data.periodicidade,
         parcelado: data.parcelado,
         quantidadeParcelas: data.parcelado ? (data.quantidadeParcelas ?? 2) : 1,
+        isCredito: data.isCredito,
         tags: data.tags?.length ? data.tags : undefined,
       };
 
@@ -329,6 +333,12 @@ export default function ContaAPagarForm({ contaAPagar, children, open: controlle
               )}
             </>
           )}
+
+          <Switch
+            label="Conta de crédito"
+            checked={isCredito}
+            onCheckedChange={(checked) => form.setValue("isCredito", checked)}
+          />
         </div>
 
         <div className="flex justify-end gap-2">

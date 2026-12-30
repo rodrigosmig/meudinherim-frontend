@@ -20,6 +20,7 @@ export interface ContaAgendada {
   periodicidade: Periodicidade;
   status: StatusContaAgendada;
   parcelado: boolean;
+  isCredito: boolean;
   tipoPagamento?: TipoPagamento;
   dadosParcela: {
     idParcela: string;
@@ -48,6 +49,7 @@ export type CadastrarContaAgendadaRequest = {
   periodicidade: Periodicidade;
   parcelado: boolean;
   quantidadeParcelas: number;
+  isCredito?: boolean;
   tags?: string[];
 };
 

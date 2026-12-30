@@ -143,6 +143,7 @@ const contaAReceberEdit: ContaAgendada = {
   periodicidade: Periodicidade.NENHUMA,
   status: StatusContaAgendada.ABERTO,
   parcelado: false,
+  isCredito: false,
   dadosParcela: {
     idParcela: "",
     numeroDaParcela: 1,
