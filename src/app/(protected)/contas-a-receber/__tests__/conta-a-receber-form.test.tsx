@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@/helpers/test/test-helper";
+import { render, screen, waitFor } from "@/helpers/test/test-helper";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ContaAgendada } from "@/types/conta-agendada";
@@ -123,6 +123,7 @@ const createWrapper = () => {
 };
 
 const { conexoesService } = jest.requireMock("@/services/conexoes-service");
+const { contasAReceberService } = jest.requireMock("@/services/contas-a-receber-service");
 
 const conexaoAceita = {
   uuid: "conn-1",
@@ -335,5 +336,36 @@ describe("ContaAReceberForm - cobrança", () => {
     expect(
       screen.queryByText("Criar como cobrança"),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("ContaAReceberForm - isCredito", () => {
+  it("CRED-07 mantém o formulário sem switch Conta de crédito e sem isCredito true no payload", async () => {
+    const user = userEvent.setup();
+    render(
+      <ContaAReceberForm>
+        <button type="button">Adicionar</button>
+      </ContaAReceberForm>,
+      { wrapper: createWrapper() },
+    );
+
+    await user.click(screen.getByRole("button", { name: "Adicionar" }));
+
+    expect(
+      screen.queryByRole("switch", { name: "Conta de crédito" }),
+    ).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText("Categoria"), "cat-1");
+    await user.type(screen.getByLabelText("Descrição"), "Salário");
+    await user.type(screen.getByRole("spinbutton", { name: "Valor" }), "1000");
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => {
+      expect(contasAReceberService.cadastrar).toHaveBeenCalledWith(
+        expect.objectContaining({ descricao: "Salário" }),
+      );
+    });
+    const payload = contasAReceberService.cadastrar.mock.calls[0][0];
+    expect(payload.isCredito).not.toBe(true);
   });
 });

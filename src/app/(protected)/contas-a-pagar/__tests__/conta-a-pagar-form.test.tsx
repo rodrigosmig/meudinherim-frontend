@@ -2,6 +2,8 @@ import React from "react";
 import { render, screen, waitFor } from "@/helpers/test/test-helper";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { toast } from "@/components/toast";
+import ApiError from "@/types/application-error";
 import type { ContaAgendada } from "@/types/conta-agendada";
 import { Periodicidade } from "@/types/enum/periodicidade";
 import { StatusContaAgendada } from "@/types/enum/status-conta-agendada";
@@ -304,5 +306,94 @@ describe("ContaAPagarForm - conta de crédito", () => {
         expect.objectContaining({ isCredito: false }),
       );
     });
+  });
+});
+
+describe("ContaAPagarForm - regras de crédito e parcelado", () => {
+  it("CRED-04 desmarca e desabilita Conta de crédito ao ativar Parcelado", async () => {
+    const user = userEvent.setup();
+    render(
+      <ContaAPagarForm>
+        <button type="button">Adicionar</button>
+      </ContaAPagarForm>,
+      { wrapper: createWrapper() },
+    );
+
+    await user.click(screen.getByRole("button", { name: "Adicionar" }));
+    await user.type(screen.getByRole("spinbutton", { name: "Valor" }), "500");
+    await user.click(screen.getByRole("switch", { name: "Conta de crédito" }));
+    expect(
+      screen.getByRole("switch", { name: "Conta de crédito" }),
+    ).toBeChecked();
+
+    await user.click(screen.getByRole("switch", { name: "Parcelado" }));
+
+    const creditoSwitch = screen.getByRole("switch", {
+      name: "Conta de crédito",
+    });
+    expect(creditoSwitch).not.toBeChecked();
+    expect(creditoSwitch).toBeDisabled();
+  });
+
+  it("CRED-05 envia isCredito false no POST quando Parcelado está ativo", async () => {
+    const user = userEvent.setup();
+    render(
+      <ContaAPagarForm>
+        <button type="button">Adicionar</button>
+      </ContaAPagarForm>,
+      { wrapper: createWrapper() },
+    );
+
+    await user.click(screen.getByRole("button", { name: "Adicionar" }));
+    await user.selectOptions(screen.getByLabelText("Categoria"), "cat-1");
+    await user.type(screen.getByLabelText("Descrição"), "Notebook");
+    await user.type(screen.getByRole("spinbutton", { name: "Valor" }), "500");
+    await user.click(screen.getByRole("switch", { name: "Conta de crédito" }));
+    await user.click(screen.getByRole("switch", { name: "Parcelado" }));
+    await user.type(
+      screen.getByPlaceholderText("Informe o número de parcelas"),
+      "2",
+    );
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => {
+      expect(mockCadastrar).toHaveBeenCalledWith(
+        expect.objectContaining({ isCredito: false, parcelado: true }),
+      );
+    });
+  });
+
+  it("CRED-06 exibe a mensagem do backend no toast e mantém o modal aberto no erro 422", async () => {
+    const user = userEvent.setup();
+    mockCadastrar.mockRejectedValueOnce(
+      new ApiError(
+        {
+          codigo: -1,
+          descricao: "Conta agendada parcelada não pode ser de crédito",
+        },
+        422,
+      ),
+    );
+    render(
+      <ContaAPagarForm>
+        <button type="button">Adicionar</button>
+      </ContaAPagarForm>,
+      { wrapper: createWrapper() },
+    );
+
+    await user.click(screen.getByRole("button", { name: "Adicionar" }));
+    await user.selectOptions(screen.getByLabelText("Categoria"), "cat-1");
+    await user.type(screen.getByLabelText("Descrição"), "Notebook");
+    await user.type(screen.getByRole("spinbutton", { name: "Valor" }), "500");
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        "Conta agendada parcelada não pode ser de crédito",
+      );
+    });
+    expect(
+      screen.getByRole("dialog", { name: "Adicionar conta a pagar" }),
+    ).toBeInTheDocument();
   });
 });

@@ -117,7 +117,9 @@ export default function ContaAPagarForm({ contaAPagar, children, open: controlle
 
   function handleParceladoSwitch(checked: boolean) {
     form.setValue("parcelado", checked);
-    if (!checked) {
+    if (checked) {
+      form.setValue("isCredito", false);
+    } else {
       form.setValue("quantidadeParcelas", undefined);
     }
   }
@@ -133,7 +135,7 @@ export default function ContaAPagarForm({ contaAPagar, children, open: controlle
         periodicidade: data.periodicidade,
         parcelado: data.parcelado,
         quantidadeParcelas: data.parcelado ? (data.quantidadeParcelas ?? 2) : 1,
-        isCredito: data.isCredito,
+        isCredito: data.parcelado ? false : data.isCredito,
         tags: data.tags?.length ? data.tags : undefined,
       };
 
@@ -337,6 +339,7 @@ export default function ContaAPagarForm({ contaAPagar, children, open: controlle
           <Switch
             label="Conta de crédito"
             checked={isCredito}
+            disabled={parcelado}
             onCheckedChange={(checked) => form.setValue("isCredito", checked)}
           />
         </div>
