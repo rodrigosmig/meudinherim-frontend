@@ -134,7 +134,7 @@ export default function ContaAPagarForm({ contaAPagar, children, open: controlle
       };
 
       if (isEditMode && contaAPagar?.uuid) {
-        return contasAPagarService.alterar(contaAPagar.uuid, payload as any);
+        return contasAPagarService.alterar(contaAPagar.uuid, payload);
       }
       return contasAPagarService.cadastrar(payload);
     },

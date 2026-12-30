@@ -2,6 +2,7 @@ import React from "react";
 import { render, screen } from "@/helpers/test/test-helper";
 import userEvent from "@testing-library/user-event";
 import PagarContaAPagarForm from "../pagar-conta-a-pagar-form";
+import { useConfiguracaoInicial } from "@/hooks/use-configuracao-inicial";
 import { Periodicidade } from "@/types/enum/periodicidade";
 import { StatusContaAgendada } from "@/types/enum/status-conta-agendada";
 import { TipoContaAgendada } from "@/types/enum/tipo-conta-agendada";
@@ -40,7 +41,15 @@ jest.mock("@/components/toast", () => ({
 
 jest.mock("@/components/modal", () => ({
   __esModule: true,
-  default: ({ trigger, children, title }: any) => (
+  default: ({
+    trigger,
+    children,
+    title,
+  }: {
+    trigger?: React.ReactNode;
+    children?: React.ReactNode;
+    title?: string;
+  }) => (
     <div data-testid="modal">
       <div data-testid="modal-trigger">{trigger}</div>
       <div data-testid="modal-content">
@@ -99,17 +108,31 @@ jest.mock("@/hooks/use-configuracao-inicial", () => ({
 }));
 
 jest.mock("@/components/primitives/select", () => ({
-  Select: ({ label, options, value, onChange, disabled, icon: _icon, placeholder }: any) => (
+  Select: ({
+    label,
+    options,
+    value,
+    onChange,
+    disabled,
+    placeholder,
+  }: {
+    label?: string;
+    options?: { value: string; label: string }[];
+    value?: string;
+    onChange?: (value: string) => void;
+    disabled?: boolean;
+    placeholder?: string;
+  }) => (
     <div data-testid={`select-${label}`}>
       <label>{label}</label>
       <select
         aria-label={label}
         value={value ?? ""}
         disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => onChange?.(e.target.value)}
       >
         <option value="">{placeholder}</option>
-        {options?.map((o: any) => (
+        {options?.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
           </option>
@@ -120,30 +143,47 @@ jest.mock("@/components/primitives/select", () => ({
 }));
 
 jest.mock("@/components/primitives/input-money", () => ({
-  InputMoney: ({ label, value, onChange }: any) => (
+  InputMoney: ({
+    label,
+    value,
+    onChange,
+  }: {
+    label?: string;
+    value?: number;
+    onChange?: (value: number | null) => void;
+  }) => (
     <input
       aria-label={label}
       type="number"
       value={value ?? ""}
-      onChange={(e) => onChange(parseFloat(e.target.value) || null)}
+      onChange={(e) => onChange?.(parseFloat(e.target.value) || null)}
     />
   ),
 }));
 
 jest.mock("@/components/primitives/input-date", () => ({
   __esModule: true,
-  default: ({ label, dateSelected, onChange }: any) => (
+  default: ({
+    label,
+    onChange,
+  }: {
+    label?: string;
+    dateSelected?: Date;
+    onChange?: (date: Date) => void;
+  }) => (
     <input
       aria-label={label}
       type="date"
       value="2026-08-01"
-      onChange={(e) => onChange(new Date(e.target.value + "T00:00:00"))}
+      onChange={(e) => onChange?.(new Date(e.target.value + "T00:00:00"))}
     />
   ),
 }));
 
 jest.mock("@/services/contas-a-pagar-service", () => ({
-  contasAPagarService: { pagamento: (...args: any[]) => mockPagamento(...args) },
+  contasAPagarService: {
+    pagamento: (...args: unknown[]) => mockPagamento(...args),
+  },
 }));
 
 // ── helpers ────────────────────────────────────────────────────────────────
@@ -169,8 +209,7 @@ const abrirModal = async () => {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  const { useConfiguracaoInicial } = require("@/hooks/use-configuracao-inicial");
-  useConfiguracaoInicial.mockReturnValue({
+  (useConfiguracaoInicial as jest.Mock).mockReturnValue({
     data: { faturas: mockFaturasComCartoes },
     isLoading: false,
   });
@@ -252,7 +291,6 @@ describe("PagarContaAPagarForm", () => {
     });
 
     it("desabilita Cartão quando não há cartões disponíveis", async () => {
-      const { useConfiguracaoInicial } = require("@/hooks/use-configuracao-inicial");
       (useConfiguracaoInicial as jest.Mock).mockReturnValue({
         data: { faturas: [] },
         isLoading: false,

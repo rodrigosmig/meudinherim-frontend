@@ -25,16 +25,30 @@ jest.mock("@/hooks/use-tags", () => ({
 }));
 
 jest.mock("@/components/primitives/select", () => ({
-  Select: ({ label, options, onChange, value, disabled, isMulti }: any) =>
+  Select: ({
+    label,
+    options,
+    onChange,
+    value,
+    disabled,
+    isMulti,
+  }: {
+    label?: string;
+    options?: { value: string; label: string }[];
+    onChange?: (value: string) => void;
+    value?: string;
+    disabled?: boolean;
+    isMulti?: boolean;
+  }) =>
     isMulti ? null : (
       <select
         aria-label={label}
         value={value ?? ""}
         disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => onChange?.(e.target.value)}
       >
         <option value="">Selecione</option>
-        {options?.map((o: any) => (
+        {options?.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
           </option>
@@ -44,24 +58,38 @@ jest.mock("@/components/primitives/select", () => ({
 }));
 
 jest.mock("@/components/primitives/input-money", () => ({
-  InputMoney: ({ label, value, onChange }: any) => (
+  InputMoney: ({
+    label,
+    value,
+    onChange,
+  }: {
+    label?: string;
+    value?: number;
+    onChange?: (value: number | null) => void;
+  }) => (
     <input
       aria-label={label}
       type="number"
       value={value ?? ""}
-      onChange={(e) => onChange(parseFloat(e.target.value) || null)}
+      onChange={(e) => onChange?.(parseFloat(e.target.value) || null)}
     />
   ),
 }));
 
 jest.mock("@/components/primitives/input-date", () => ({
   __esModule: true,
-  default: ({ label, onChange }: any) => (
+  default: ({
+    label,
+    onChange,
+  }: {
+    label?: string;
+    onChange?: (date: Date) => void;
+  }) => (
     <input
       aria-label={label}
       type="date"
       defaultValue="2026-05-01"
-      onChange={(e) => onChange(new Date(e.target.value + "T00:00:00"))}
+      onChange={(e) => onChange?.(new Date(e.target.value + "T00:00:00"))}
     />
   ),
 }));
@@ -76,9 +104,10 @@ const createWrapper = () => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  return ({ children }: { children: React.ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  );
+  function Wrapper({ children }: { children: React.ReactNode }) {
+    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  }
+  return Wrapper;
 };
 
 // ── setup ──────────────────────────────────────────────────────────────────
