@@ -16,6 +16,7 @@ describe("contaAPagarSchema", () => {
     dataVencimento: new Date(),
     periodicidade: Periodicidade.NENHUMA,
     parcelado: false,
+    isCredito: false,
     tags: [],
   };
 

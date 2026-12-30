@@ -6,6 +6,7 @@ import { useState } from "react";
 import FiltroPorPeriodo from "@/components/filtro-por-periodo";
 import ResponsivePageTitle from "@/components/header/responsive-page-title";
 import { Card } from "@/components/primitives/card";
+import { Select, SelectOption } from "@/components/primitives/select";
 import Skeleton from "@/components/primitives/skeleton";
 import { Table } from "@/components/primitives/table";
 import TagsPopover from "@/components/tags-popover";
@@ -18,14 +19,24 @@ import Text from "@/components/primitives/text";
 import { cn, toBrDate, toCurrency } from "@/helpers/string-helper";
 import type { ContaAgendada } from "@/types/conta-agendada";
 import { StatusContaAgendada } from "@/types/enum/status-conta-agendada";
+import { TipoRelatorioContaAgendada } from "@/types/enum/tipo-relatorio-conta-agendada";
 
 const CABECALHO = ["Vencimento", "Categoria", "Descrição", "Valor"];
+
+const TIPO_OPTIONS: SelectOption[] = [
+  { value: TipoRelatorioContaAgendada.TODAS, label: "Todas" },
+  { value: TipoRelatorioContaAgendada.BANCARIAS, label: "Contas bancárias" },
+  { value: TipoRelatorioContaAgendada.CREDITO, label: "Contas de crédito" },
+];
 
 type Aba = "receber" | "pagar";
 
 export default function ContasAPagarReceberPage() {
   const [abaAtiva, setAbaAtiva] = useState<Aba>("receber");
   const [contasSelecionadas, setContasSelecionadas] = useState<Set<string>>(new Set());
+  const [tipo, setTipo] = useState<TipoRelatorioContaAgendada>(
+    TipoRelatorioContaAgendada.TODAS,
+  );
 
   const { dateRange, stringDateUS, handleChangeDateFilter, handleOnClickFilter } = useDateFilter();
   const { contas } = useContas();
@@ -34,6 +45,7 @@ export default function ContasAPagarReceberPage() {
     stringDateUS.from,
     stringDateUS.to,
     StatusContaAgendada.ABERTO,
+    tipo,
   );
 
   function toggleConta(uuid: string, checked: boolean) {
@@ -64,13 +76,29 @@ export default function ContasAPagarReceberPage() {
 
       <Card.Root className="mb-4">
         <Card.Header className="py-3">
-          <div className="mb-2">
-            <Text variant="paragraph-medium" className="hidden md:block font-bold">Período:</Text>
-            <FiltroPorPeriodo
-              selectedRange={dateRange}
-              onRangeChange={handleChangeDateFilter}
-              onClickFilter={handleOnClickFilter}
-            />
+          <div className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end">
+            <div>
+              <Text variant="paragraph-medium" className="hidden md:block font-bold">Período:</Text>
+              <FiltroPorPeriodo
+                selectedRange={dateRange}
+                onRangeChange={handleChangeDateFilter}
+                onClickFilter={handleOnClickFilter}
+              />
+            </div>
+
+            <div className="w-full md:w-52">
+              <Text variant="paragraph-medium" className="hidden md:block font-bold">Tipo:</Text>
+              <Select
+                options={TIPO_OPTIONS}
+                value={tipo}
+                onChange={(value) =>
+                  setTipo(
+                    (value as TipoRelatorioContaAgendada) ??
+                      TipoRelatorioContaAgendada.TODAS,
+                  )
+                }
+              />
+            </div>
           </div>
         </Card.Header>
       </Card.Root>

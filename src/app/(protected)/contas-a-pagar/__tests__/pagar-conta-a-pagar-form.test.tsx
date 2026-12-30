@@ -1,7 +1,8 @@
 import React from "react";
-import { render, screen } from "@/helpers/test/test-helper";
+import { render, screen, waitFor, within } from "@/helpers/test/test-helper";
 import userEvent from "@testing-library/user-event";
 import PagarContaAPagarForm from "../pagar-conta-a-pagar-form";
+import { useConfiguracaoInicial } from "@/hooks/use-configuracao-inicial";
 import { Periodicidade } from "@/types/enum/periodicidade";
 import { StatusContaAgendada } from "@/types/enum/status-conta-agendada";
 import { TipoContaAgendada } from "@/types/enum/tipo-conta-agendada";
@@ -21,6 +22,7 @@ const contaBase: ContaAgendada = {
   periodicidade: Periodicidade.NENHUMA,
   status: StatusContaAgendada.ABERTO,
   parcelado: false,
+  isCredito: false,
   dadosParcela: {
     idParcela: "",
     numeroDaParcela: 1,
@@ -40,7 +42,15 @@ jest.mock("@/components/toast", () => ({
 
 jest.mock("@/components/modal", () => ({
   __esModule: true,
-  default: ({ trigger, children, title }: any) => (
+  default: ({
+    trigger,
+    children,
+    title,
+  }: {
+    trigger?: React.ReactNode;
+    children?: React.ReactNode;
+    title?: string;
+  }) => (
     <div data-testid="modal">
       <div data-testid="modal-trigger">{trigger}</div>
       <div data-testid="modal-content">
@@ -99,51 +109,85 @@ jest.mock("@/hooks/use-configuracao-inicial", () => ({
 }));
 
 jest.mock("@/components/primitives/select", () => ({
-  Select: ({ label, options, value, onChange, disabled, icon: _icon, placeholder }: any) => (
+  Select: ({
+    label,
+    options,
+    value,
+    onChange,
+    disabled,
+    placeholder,
+    error,
+  }: {
+    label?: string;
+    options?: { value: string; label: string }[];
+    value?: string;
+    onChange?: (value: string) => void;
+    disabled?: boolean;
+    placeholder?: string;
+    error?: { message?: string };
+  }) => (
     <div data-testid={`select-${label}`}>
       <label>{label}</label>
       <select
         aria-label={label}
         value={value ?? ""}
         disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => onChange?.(e.target.value)}
       >
         <option value="">{placeholder}</option>
-        {options?.map((o: any) => (
+        {options?.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
           </option>
         ))}
       </select>
+      {error?.message && <span>{error.message}</span>}
     </div>
   ),
 }));
 
 jest.mock("@/components/primitives/input-money", () => ({
-  InputMoney: ({ label, value, onChange }: any) => (
+  InputMoney: ({
+    label,
+    value,
+    onChange,
+  }: {
+    label?: string;
+    value?: number;
+    onChange?: (value: number | null) => void;
+  }) => (
     <input
       aria-label={label}
       type="number"
       value={value ?? ""}
-      onChange={(e) => onChange(parseFloat(e.target.value) || null)}
+      onChange={(e) => onChange?.(parseFloat(e.target.value) || null)}
     />
   ),
 }));
 
 jest.mock("@/components/primitives/input-date", () => ({
   __esModule: true,
-  default: ({ label, dateSelected, onChange }: any) => (
+  default: ({
+    label,
+    onChange,
+  }: {
+    label?: string;
+    dateSelected?: Date;
+    onChange?: (date: Date) => void;
+  }) => (
     <input
       aria-label={label}
       type="date"
       value="2026-08-01"
-      onChange={(e) => onChange(new Date(e.target.value + "T00:00:00"))}
+      onChange={(e) => onChange?.(new Date(e.target.value + "T00:00:00"))}
     />
   ),
 }));
 
 jest.mock("@/services/contas-a-pagar-service", () => ({
-  contasAPagarService: { pagamento: (...args: any[]) => mockPagamento(...args) },
+  contasAPagarService: {
+    pagamento: (...args: unknown[]) => mockPagamento(...args),
+  },
 }));
 
 // ── helpers ────────────────────────────────────────────────────────────────
@@ -169,8 +213,7 @@ const abrirModal = async () => {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  const { useConfiguracaoInicial } = require("@/hooks/use-configuracao-inicial");
-  useConfiguracaoInicial.mockReturnValue({
+  (useConfiguracaoInicial as jest.Mock).mockReturnValue({
     data: { faturas: mockFaturasComCartoes },
     isLoading: false,
   });
@@ -179,27 +222,7 @@ beforeEach(() => {
 // ── testes ─────────────────────────────────────────────────────────────────
 
 describe("PagarContaAPagarForm", () => {
-  describe("renderização inicial", () => {
-    it("renderiza toggle com Conta selecionado por padrão", async () => {
-      renderForm();
-      await abrirModal();
-
-      const btnConta = screen.getByRole("button", { name: "Conta" });
-      const btnCartao = screen.getByRole("button", { name: "Cartão" });
-
-      // Conta deve ter a classe de ativo (primary)
-      expect(btnConta.className).toContain("bg-primary/20");
-      expect(btnCartao.className).not.toContain("bg-primary/20");
-    });
-
-    it("renderiza select de contas quando CONTA está ativo", async () => {
-      renderForm();
-      await abrirModal();
-
-      expect(screen.getByTestId("select-Conta")).toBeInTheDocument();
-      expect(screen.queryByTestId("select-Cartão")).not.toBeInTheDocument();
-    });
-
+  describe("renderização", () => {
     it("renderiza campos de data, vencimento, categoria, descrição e valor", async () => {
       renderForm();
       await abrirModal();
@@ -212,146 +235,77 @@ describe("PagarContaAPagarForm", () => {
     });
   });
 
-  describe("toggle CONTA/CARTAO", () => {
-    it("alterna para CARTAO e renderiza select de cartões", async () => {
-      renderForm();
-      const user = await abrirModal();
+  describe("select derivado de isCredito", () => {
+    it("CRED-08 exibe select de cartões de crédito para conta com isCredito true", async () => {
+      renderForm({ isCredito: true });
+      await abrirModal();
 
-      await user.click(screen.getByRole("button", { name: "Cartão" }));
-
-      // Cartão deve estar ativo
-      expect(screen.getByRole("button", { name: "Cartão" }).className).toContain("bg-primary/20");
-      // Deve renderizar select de cartão
       expect(screen.getByTestId("select-Cartão")).toBeInTheDocument();
       expect(screen.queryByTestId("select-Conta")).not.toBeInTheDocument();
+      expect(screen.queryByText("Forma de pagamento")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Cartão" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Conta" }),
+      ).not.toBeInTheDocument();
+
+      const selectCartao = screen.getByLabelText("Cartão");
+      expect(
+        within(selectCartao).getByRole("option", { name: "Nubank Mastercard" }),
+      ).toHaveValue("cartao-1");
+      expect(
+        within(selectCartao).getByRole("option", { name: "Itaú Visa" }),
+      ).toHaveValue("cartao-2");
+      expect(within(selectCartao).getAllByRole("option")).toHaveLength(3);
     });
 
-    it("volta para CONTA e renderiza select de contas novamente", async () => {
-      renderForm();
-      const user = await abrirModal();
+    it("CRED-09 exibe select de contas bancárias para conta com isCredito false", async () => {
+      renderForm({ isCredito: false });
+      await abrirModal();
 
-      // Vai para Cartão
-      await user.click(screen.getByRole("button", { name: "Cartão" }));
-      expect(screen.getByTestId("select-Cartão")).toBeInTheDocument();
-
-      // Volta para Conta
-      await user.click(screen.getByRole("button", { name: "Conta" }));
       expect(screen.getByTestId("select-Conta")).toBeInTheDocument();
       expect(screen.queryByTestId("select-Cartão")).not.toBeInTheDocument();
-    });
-  });
+      expect(screen.queryByText("Forma de pagamento")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Cartão" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Conta" }),
+      ).not.toBeInTheDocument();
 
-  describe("botão Cartão disabled", () => {
-    it("desabilita Cartão para conta parcelada", async () => {
-      renderForm({ parcelado: true });
-      await abrirModal();
-
-      const btnCartao = screen.getByRole("button", { name: "Cartão" });
-      expect(btnCartao).toBeDisabled();
-      expect(btnCartao.title).toBe("Pagamento com cartão não disponível para contas parceladas");
-    });
-
-    it("desabilita Cartão quando não há cartões disponíveis", async () => {
-      const { useConfiguracaoInicial } = require("@/hooks/use-configuracao-inicial");
-      (useConfiguracaoInicial as jest.Mock).mockReturnValue({
-        data: { faturas: [] },
-        isLoading: false,
-      });
-
-      renderForm();
-      await abrirModal();
-
-      const btnCartao = screen.getByRole("button", { name: "Cartão" });
-      expect(btnCartao).toBeDisabled();
-      expect(btnCartao.title).toBe("Nenhum cartão disponível");
-    });
-
-    it("Cartão disponível para conta não parcelada com cartões", async () => {
-      renderForm({ parcelado: false });
-      await abrirModal();
-
-      const btnCartao = screen.getByRole("button", { name: "Cartão" });
-      expect(btnCartao).not.toBeDisabled();
-    });
-
-    it("desabilita Cartão quando conta possui idFatura preenchida", async () => {
-      renderForm({ idFatura: "fatura-1" });
-      await abrirModal();
-
-      const btnCartao = screen.getByRole("button", { name: "Cartão" });
-      expect(btnCartao).toBeDisabled();
-      expect(btnCartao.title).toBe(
-        "Pagamento com cartão não disponível para contas geradas pelo fechamento de fatura",
-      );
-    });
-  });
-
-  describe("limpeza do idConta ao alternar", () => {
-    it("limpa idConta ao alternar de CONTA para CARTAO", async () => {
-      renderForm();
-      const user = await abrirModal();
-
-      // Seleciona uma conta
       const selectConta = screen.getByLabelText("Conta");
-      await user.selectOptions(selectConta, "conta-1");
-      expect(selectConta).toHaveValue("conta-1");
-
-      // Alterna para Cartão
-      await user.click(screen.getByRole("button", { name: "Cartão" }));
-
-      // O select de cartão deve estar com valor vazio
-      const selectCartao = screen.getByLabelText("Cartão");
-      expect(selectCartao).toHaveValue("");
+      expect(
+        within(selectConta).getByRole("option", { name: "Itaú" }),
+      ).toHaveValue("conta-1");
+      expect(
+        within(selectConta).getByRole("option", { name: "Nubank" }),
+      ).toHaveValue("conta-2");
+      expect(within(selectConta).getAllByRole("option")).toHaveLength(3);
     });
 
-    it("limpa idConta ao alternar de CARTAO para CONTA", async () => {
-      renderForm();
-      const user = await abrirModal();
+    it("CRED-09 exibe select de contas bancárias quando isCredito está ausente", async () => {
+      renderForm({ isCredito: undefined });
+      await abrirModal();
 
-      // Vai para Cartão e seleciona
-      await user.click(screen.getByRole("button", { name: "Cartão" }));
-      const selectCartao = screen.getByLabelText("Cartão");
-      await user.selectOptions(selectCartao, "cartao-1");
-
-      // Volta para Conta
-      await user.click(screen.getByRole("button", { name: "Conta" }));
-
-      // O select de conta deve estar com valor vazio
-      const selectConta = screen.getByLabelText("Conta");
-      expect(selectConta).toHaveValue("");
+      expect(screen.getByTestId("select-Conta")).toBeInTheDocument();
+      expect(screen.queryByTestId("select-Cartão")).not.toBeInTheDocument();
+      expect(screen.queryByText("Forma de pagamento")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Cartão" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Conta" }),
+      ).not.toBeInTheDocument();
     });
   });
 
   describe("submit do formulário", () => {
-    it("envia tipoPagamento CONTA e idConta ao submeter", async () => {
-      renderForm();
+    it("CRED-10 envia tipoPagamento CARTAO e idConta do cartão selecionado", async () => {
+      renderForm({ isCredito: true });
       const user = await abrirModal();
 
-      // Seleciona conta
-      await user.selectOptions(screen.getByLabelText("Conta"), "conta-1");
-
-      // Clica em confirmar
-      await user.click(screen.getByRole("button", { name: "Confirmar pagamento" }));
-
-      expect(mockPagamento).toHaveBeenCalledWith("conta-a-pagar-1", {
-        dataPagamento: toUsDate(new Date()),
-        valor: 1500,
-        idParcela: "",
-        idConta: "conta-1",
-        tipoPagamento: "CONTA",
-      });
-    });
-
-    it("envia tipoPagamento CARTAO ao submeter com cartão selecionado", async () => {
-      renderForm();
-      const user = await abrirModal();
-
-      // Alterna para Cartão
-      await user.click(screen.getByRole("button", { name: "Cartão" }));
-      // Seleciona cartão
       await user.selectOptions(screen.getByLabelText("Cartão"), "cartao-1");
-
-      // Submete
       await user.click(screen.getByRole("button", { name: "Confirmar pagamento" }));
 
       expect(mockPagamento).toHaveBeenCalledWith("conta-a-pagar-1", {
@@ -361,26 +315,114 @@ describe("PagarContaAPagarForm", () => {
         idConta: "cartao-1",
         tipoPagamento: "CARTAO",
       });
+      expect(mockPagamento).toHaveBeenCalledTimes(1);
+    });
+
+    it("CRED-11 envia tipoPagamento CONTA e idConta da conta selecionada", async () => {
+      renderForm({ isCredito: false });
+      const user = await abrirModal();
+
+      await user.selectOptions(screen.getByLabelText("Conta"), "conta-1");
+      await user.click(screen.getByRole("button", { name: "Confirmar pagamento" }));
+
+      expect(mockPagamento).toHaveBeenCalledWith("conta-a-pagar-1", {
+        dataPagamento: toUsDate(new Date()),
+        valor: 1500,
+        idParcela: "",
+        idConta: "conta-1",
+        tipoPagamento: "CONTA",
+      });
+      expect(mockPagamento).toHaveBeenCalledTimes(1);
+    });
+
+    it("CRED-11 envia tipoPagamento CONTA quando isCredito está ausente", async () => {
+      renderForm({ isCredito: undefined });
+      const user = await abrirModal();
+
+      await user.selectOptions(screen.getByLabelText("Conta"), "conta-2");
+      await user.click(screen.getByRole("button", { name: "Confirmar pagamento" }));
+
+      expect(mockPagamento).toHaveBeenCalledWith(
+        "conta-a-pagar-1",
+        expect.objectContaining({
+          idConta: "conta-2",
+          tipoPagamento: "CONTA",
+        }),
+      );
     });
   });
 
-  describe("comportamento ao fechar modal", () => {
-    it("reseta o formulário ao fechar o modal", async () => {
-      renderForm();
+  describe("validação e reabertura do modal", () => {
+    it("CRED-12 exibe select de cartões desabilitado com placeholder Nenhum cartão disponível e bloqueia o envio", async () => {
+      (useConfiguracaoInicial as jest.Mock).mockReturnValue({
+        data: { faturas: [] },
+        isLoading: false,
+      });
+      renderForm({ isCredito: true });
       const user = await abrirModal();
 
-      // Muda para Cartão
-      await user.click(screen.getByRole("button", { name: "Cartão" }));
+      const selectCartao = screen.getByLabelText("Cartão");
+      expect(selectCartao).toBeDisabled();
+      expect(
+        screen.getByRole("option", { name: "Nenhum cartão disponível" }),
+      ).toBeInTheDocument();
 
-      // Fecha via botão Cancelar
+      await user.click(
+        screen.getByRole("button", { name: "Confirmar pagamento" }),
+      );
+
+      await waitFor(() => {
+        expect(
+          screen.getByText("O campo cartão é obrigatório"),
+        ).toBeVisible();
+      });
+      expect(mockPagamento).not.toHaveBeenCalled();
+    });
+
+    it("CRED-13 exibe O campo cartão é obrigatório ao confirmar sem selecionar cartão", async () => {
+      renderForm({ isCredito: true });
+      const user = await abrirModal();
+
+      await user.click(
+        screen.getByRole("button", { name: "Confirmar pagamento" }),
+      );
+
+      await waitFor(() => {
+        expect(
+          screen.getByText("O campo cartão é obrigatório"),
+        ).toBeVisible();
+      });
+      expect(mockPagamento).not.toHaveBeenCalled();
+    });
+
+    it("CRED-13 exibe O campo conta é obrigatório ao confirmar sem selecionar conta", async () => {
+      renderForm({ isCredito: false });
+      const user = await abrirModal();
+
+      await user.click(
+        screen.getByRole("button", { name: "Confirmar pagamento" }),
+      );
+
+      await waitFor(() => {
+        expect(
+          screen.getByText("O campo conta é obrigatório"),
+        ).toBeVisible();
+      });
+      expect(mockPagamento).not.toHaveBeenCalled();
+    });
+
+    it("CRED-14 exibe select derivado de isCredito com valor vazio ao reabrir o modal", async () => {
+      renderForm({ isCredito: true });
+      const user = await abrirModal();
+
+      await user.selectOptions(screen.getByLabelText("Cartão"), "cartao-1");
+      expect(screen.getByLabelText("Cartão")).toHaveValue("cartao-1");
+
       await user.click(screen.getByRole("button", { name: "Cancelar" }));
-
-      // Abre novamente
       await user.click(screen.getByRole("button", { name: "Pagar" }));
 
-      // Deve estar de volta em CONTA
-      expect(screen.getByTestId("select-Conta")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Conta" }).className).toContain("bg-primary/20");
+      expect(screen.getByTestId("select-Cartão")).toBeInTheDocument();
+      expect(screen.getByLabelText("Cartão")).toHaveValue("");
     });
   });
 });

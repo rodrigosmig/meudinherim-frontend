@@ -45,9 +45,10 @@ const createWrapper = () => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  return ({ children }: { children: React.ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  );
+  function Wrapper({ children }: { children: React.ReactNode }) {
+    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  }
+  return Wrapper;
 };
 
 const dadosParcela = {
@@ -69,6 +70,7 @@ const contaAberta: ContaAgendada = {
   periodicidade: Periodicidade.NENHUMA,
   status: StatusContaAgendada.ABERTO,
   parcelado: false,
+  isCredito: false,
   dadosParcela,
   tags: [],
 };
@@ -83,6 +85,7 @@ const contaRecebida: ContaAgendada = {
   periodicidade: Periodicidade.MENSAL,
   status: StatusContaAgendada.PAGO,
   parcelado: false,
+  isCredito: false,
   dadosParcela,
   tags: [],
 };
@@ -97,6 +100,7 @@ const contaParcelada2aParcela: ContaAgendada = {
   periodicidade: Periodicidade.NENHUMA,
   status: StatusContaAgendada.ABERTO,
   parcelado: true,
+  isCredito: false,
   dadosParcela: { ...dadosParcela, numeroDaParcela: 2, totalDeParcelas: 3 },
   tags: [],
 };

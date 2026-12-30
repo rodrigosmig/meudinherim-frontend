@@ -17,6 +17,7 @@ export const contaAPagarSchema = z.object({
   }),
   parcelado: z.boolean(),
   quantidadeParcelas: z.number().int().min(2, "Mínimo 2 parcelas").optional(),
+  isCredito: z.boolean(),
   tags: z.array(z.string()).optional(),
 });
 
