@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, within } from "@/helpers/test/test-helper";
+import { render, screen, waitFor, within } from "@/helpers/test/test-helper";
 import userEvent from "@testing-library/user-event";
 import PagarContaAPagarForm from "../pagar-conta-a-pagar-form";
 import { useConfiguracaoInicial } from "@/hooks/use-configuracao-inicial";
@@ -349,6 +349,80 @@ describe("PagarContaAPagarForm", () => {
           tipoPagamento: "CONTA",
         }),
       );
+    });
+  });
+
+  describe("validação e reabertura do modal", () => {
+    it("CRED-12 exibe select de cartões desabilitado com placeholder Nenhum cartão disponível e bloqueia o envio", async () => {
+      (useConfiguracaoInicial as jest.Mock).mockReturnValue({
+        data: { faturas: [] },
+        isLoading: false,
+      });
+      renderForm({ isCredito: true });
+      const user = await abrirModal();
+
+      const selectCartao = screen.getByLabelText("Cartão");
+      expect(selectCartao).toBeDisabled();
+      expect(
+        screen.getByRole("option", { name: "Nenhum cartão disponível" }),
+      ).toBeInTheDocument();
+
+      await user.click(
+        screen.getByRole("button", { name: "Confirmar pagamento" }),
+      );
+
+      await waitFor(() => {
+        expect(
+          screen.getByText("O campo cartão é obrigatório"),
+        ).toBeVisible();
+      });
+      expect(mockPagamento).not.toHaveBeenCalled();
+    });
+
+    it("CRED-13 exibe O campo cartão é obrigatório ao confirmar sem selecionar cartão", async () => {
+      renderForm({ isCredito: true });
+      const user = await abrirModal();
+
+      await user.click(
+        screen.getByRole("button", { name: "Confirmar pagamento" }),
+      );
+
+      await waitFor(() => {
+        expect(
+          screen.getByText("O campo cartão é obrigatório"),
+        ).toBeVisible();
+      });
+      expect(mockPagamento).not.toHaveBeenCalled();
+    });
+
+    it("CRED-13 exibe O campo conta é obrigatório ao confirmar sem selecionar conta", async () => {
+      renderForm({ isCredito: false });
+      const user = await abrirModal();
+
+      await user.click(
+        screen.getByRole("button", { name: "Confirmar pagamento" }),
+      );
+
+      await waitFor(() => {
+        expect(
+          screen.getByText("O campo conta é obrigatório"),
+        ).toBeVisible();
+      });
+      expect(mockPagamento).not.toHaveBeenCalled();
+    });
+
+    it("CRED-14 exibe select derivado de isCredito com valor vazio ao reabrir o modal", async () => {
+      renderForm({ isCredito: true });
+      const user = await abrirModal();
+
+      await user.selectOptions(screen.getByLabelText("Cartão"), "cartao-1");
+      expect(screen.getByLabelText("Cartão")).toHaveValue("cartao-1");
+
+      await user.click(screen.getByRole("button", { name: "Cancelar" }));
+      await user.click(screen.getByRole("button", { name: "Pagar" }));
+
+      expect(screen.getByTestId("select-Cartão")).toBeInTheDocument();
+      expect(screen.getByLabelText("Cartão")).toHaveValue("");
     });
   });
 });

@@ -60,6 +60,7 @@ export default function PagarContaAPagarForm({ contaAPagar, children }: Props) {
 
   const isCredito = contaAPagar.isCredito ?? false;
   const isConfiguracaoLoading = isContasLoading || isConfigLoading;
+  const hasNoCartoes = cartoesOptions.length === 0;
 
   const defaultValues = useMemo(() => getDefaultValues(contaAPagar), [contaAPagar]);
 
@@ -128,12 +129,16 @@ export default function PagarContaAPagarForm({ contaAPagar, children }: Props) {
                 icon={CreditCard}
                 label="Cartão"
                 options={cartoesOptions}
-                placeholder="Selecione o cartão"
+                placeholder={
+                  hasNoCartoes
+                    ? "Nenhum cartão disponível"
+                    : "Selecione o cartão"
+                }
                 value={field.value}
                 onChange={(value) => field.onChange(value)}
                 onBlur={field.onBlur}
                 name={field.name}
-                disabled={isConfiguracaoLoading}
+                disabled={isConfiguracaoLoading || hasNoCartoes}
                 error={form.formState.errors.idConta}
               />
             )}
