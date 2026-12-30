@@ -173,6 +173,18 @@ describe("TabelaContasAPagar", () => {
       const [, ...rows] = screen.getAllByRole("row");
       expect(rows).toHaveLength(2);
     });
+
+    it("CRED-22 não exibe indicador de crédito na tabela de contas a pagar", () => {
+      render(
+        <TabelaContasAPagar
+          contas={[{ ...contaAberta, isCredito: true }]}
+        />,
+        { wrapper: createWrapper() },
+      );
+
+      expect(screen.getByText("Aluguel mensal")).toBeVisible();
+      expect(screen.queryByText(/crédito/i)).not.toBeInTheDocument();
+    });
   });
 
   describe("botões de ação", () => {

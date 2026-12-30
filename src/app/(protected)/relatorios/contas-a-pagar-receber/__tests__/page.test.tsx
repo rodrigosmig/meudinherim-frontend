@@ -237,3 +237,150 @@ describe("ContasAPagarReceberPage - filtro de tipo", () => {
     });
   });
 });
+
+describe("ContasAPagarReceberPage - exibição do relatório filtrado", () => {
+  it("CRED-19 exibe métrica, contagem da aba e saldo com base em contasAPagar", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () =>
+        createReportResponse({
+          contasAPagar: {
+            itens: [
+              createConta({ uuid: "pagar-1", valor: 700 }),
+              createConta({ uuid: "pagar-2", descricao: "Internet", valor: 500 }),
+            ],
+            total: 1200,
+          },
+          contasAReceber: {
+            itens: [
+              createConta({
+                uuid: "receber-1",
+                descricao: "Salário mensal",
+                valor: 5000,
+                tipo: TipoContaAgendada.CONTA_A_RECEBER,
+                categoria: { uuid: "cat-2", descricao: "Renda" },
+              }),
+            ],
+            total: 5000,
+          },
+          totalFaturas: 300,
+        }),
+    });
+    renderPage();
+
+    const metricLabel = await screen.findByText("Contas a Pagar:");
+    expect(
+      within(metricLabel.parentElement as HTMLElement).getByText(/1\.200,00/),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Contas a Pagar (2)" }),
+    ).toBeInTheDocument();
+    const saldoLabel = screen.getByText("Saldo:");
+    expect(
+      within(saldoLabel.parentElement as HTMLElement).getByText(/3\.500,00/),
+    ).toBeVisible();
+  });
+
+  it("CRED-20 exibe contasAReceber sem aplicar o filtro tipo no cliente", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () =>
+        createReportResponse({
+          contasAPagar: {
+            itens: [createConta({ isCredito: true })],
+            total: 1200,
+          },
+          contasAReceber: {
+            itens: [
+              createConta({
+                uuid: "receber-1",
+                descricao: "Salário mensal",
+                valor: 5000,
+                tipo: TipoContaAgendada.CONTA_A_RECEBER,
+                isCredito: false,
+                categoria: { uuid: "cat-2", descricao: "Renda" },
+              }),
+              createConta({
+                uuid: "receber-2",
+                descricao: "Freelance",
+                valor: 1500,
+                tipo: TipoContaAgendada.CONTA_A_RECEBER,
+                isCredito: true,
+                categoria: { uuid: "cat-3", descricao: "Renda" },
+              }),
+            ],
+            total: 6500,
+          },
+        }),
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await waitForUrl("tipo=TODAS");
+
+    await user.selectOptions(screen.getByRole("combobox"), "CREDITO");
+    await waitForUrl("tipo=CREDITO");
+
+    expect(await screen.findByText("Salário mensal")).toBeVisible();
+    expect(screen.getByText("Freelance")).toBeVisible();
+    const receberMetric = screen.getByText("Contas a Receber:");
+    expect(
+      within(receberMetric.parentElement as HTMLElement).getByText(/6\.500,00/),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Contas a Receber (2)" }),
+    ).toBeInTheDocument();
+  });
+
+  it("CRED-21 exibe Nenhum item encontrado e o total retornado quando contasAPagar está vazio", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () =>
+        createReportResponse({
+          contasAPagar: { itens: [], total: 0 },
+        }),
+    });
+    const user = userEvent.setup();
+    renderPage();
+
+    const metricLabel = await screen.findByText("Contas a Pagar:");
+    expect(
+      within(metricLabel.parentElement as HTMLElement).getByText(/0,00/),
+    ).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Contas a Pagar (0)" }));
+
+    expect(screen.getByText("Nenhum item encontrado.")).toBeVisible();
+  });
+
+  it("CRED-22 não exibe indicador de crédito nas tabelas do relatório", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () =>
+        createReportResponse({
+          contasAPagar: {
+            itens: [
+              createConta({
+                uuid: "pagar-1",
+                descricao: "Compra online",
+                isCredito: true,
+              }),
+            ],
+            total: 1200,
+          },
+        }),
+    });
+    const user = userEvent.setup();
+    renderPage();
+
+    await screen.findByText("Contas a Pagar:");
+    await user.click(screen.getByRole("button", { name: "Contas a Pagar (1)" }));
+
+    const tabela = screen.getByRole("table");
+    expect(within(tabela).getByText("Compra online")).toBeVisible();
+    expect(within(tabela).queryByText(/crédito/i)).not.toBeInTheDocument();
+  });
+});
