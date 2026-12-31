@@ -47,15 +47,23 @@ export default function BuscarEConectarModal({ open, onOpenChange }: BuscarECone
   const { data: resultados, isLoading: buscando } = useBuscarUsuarios(debouncedSearch);
   const { data: conexoes } = useConexoes();
 
-  const idsComConexaoAtiva = new Set(
-    (conexoes ?? [])
-      .filter(
-        (conexao) =>
-          conexao.status === StatusConexao.PENDENTE ||
-          conexao.status === StatusConexao.ACEITA,
-      )
-      .map((conexao) => conexao.usuarioConexao.id),
+  const statusConexaoPorUsuario = new Map(
+    (conexoes ?? []).map((conexao) => [conexao.usuarioConexao.id, conexao.status]),
   );
+
+  function isConectarDesabilitado(usuario: Usuario) {
+    const status = statusConexaoPorUsuario.get(usuario.id);
+
+    if (status === StatusConexao.PENDENTE || status === StatusConexao.ACEITA) {
+      return true;
+    }
+
+    if (status === StatusConexao.RECUSADA || status === StatusConexao.REMOVIDA) {
+      return false;
+    }
+
+    return solicitados.has(usuario.id);
+  }
 
   const mutation = useMutation({
     mutationFn: (id: string) => conexoesService.enviarSolicitacao({ idDestinatario: id }),
@@ -80,6 +88,7 @@ export default function BuscarEConectarModal({ open, onOpenChange }: BuscarECone
   function handleOpenChange(value: boolean) {
     if (!value) {
       setSearch("");
+      setSolicitados(new Set());
     }
     onOpenChange(value);
   }
@@ -129,9 +138,7 @@ export default function BuscarEConectarModal({ open, onOpenChange }: BuscarECone
                     icon={UserPlus}
                     variant="primary"
                     disabled={
-                      mutation.isPending ||
-                      solicitados.has(usuario.id) ||
-                      idsComConexaoAtiva.has(usuario.id)
+                      mutation.isPending || isConectarDesabilitado(usuario)
                     }
                     onClick={() => mutation.mutate(usuario.id)}
                   >

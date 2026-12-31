@@ -485,5 +485,57 @@ describe("BuscarEConectarModal", () => {
       expect(screen.getAllByRole("button", { name: "Conectar" })[0]).toBeEnabled();
       expect(screen.getAllByRole("button", { name: "Conectar" })[1]).toBeEnabled();
     });
+
+    it("CONX-05 habilita o botão Conectar quando a conexão solicitada vira RECUSADA ou REMOVIDA", async () => {
+      conexoesService.enviarSolicitacao.mockResolvedValueOnce(undefined);
+      const user = userEvent.setup();
+      mockBuscarUsuarios([usuario1], false);
+      const { rerender } = render(<BuscarEConectarModal {...defaultProps} />);
+
+      await buscarUsuario(user);
+      await user.click(screen.getByRole("button", { name: "Conectar" }));
+      await waitFor(() => {
+        expect(toast.success).toHaveBeenCalledWith("Solicitação enviada!");
+      });
+      expect(screen.getByRole("button", { name: "Conectar" })).toBeDisabled();
+
+      mockConexoes([createConexao("user-1", StatusConexao.RECUSADA)]);
+      rerender(<BuscarEConectarModal {...defaultProps} />);
+      expect(screen.getByRole("button", { name: "Conectar" })).toBeEnabled();
+
+      mockConexoes([createConexao("user-1", StatusConexao.REMOVIDA)]);
+      rerender(<BuscarEConectarModal {...defaultProps} />);
+      expect(screen.getByRole("button", { name: "Conectar" })).toBeEnabled();
+    });
+
+    it("CONX-05 habilita o botão Conectar ao reabrir o modal sem conexão ativa na lista", async () => {
+      conexoesService.enviarSolicitacao.mockResolvedValueOnce(undefined);
+      const onOpenChange = jest.fn();
+      const user = userEvent.setup();
+      mockBuscarUsuarios([usuario1], false);
+      render(<BuscarEConectarModal open={true} onOpenChange={onOpenChange} />);
+
+      await buscarUsuario(user);
+      await user.click(screen.getByRole("button", { name: "Conectar" }));
+      await waitFor(() => {
+        expect(toast.success).toHaveBeenCalledWith("Solicitação enviada!");
+      });
+      expect(screen.getByRole("button", { name: "Conectar" })).toBeDisabled();
+
+      await user.keyboard("{Escape}");
+      await waitFor(() => {
+        expect(onOpenChange).toHaveBeenCalledWith(false);
+      });
+
+      const input = screen.getByPlaceholderText("Buscar por nome ou email");
+      expect(input).toHaveValue("");
+      await user.type(input, "Jo");
+      await waitFor(
+        () => {
+          expect(screen.getByRole("button", { name: "Conectar" })).toBeEnabled();
+        },
+        { timeout: 1000 },
+      );
+    });
   });
 });
