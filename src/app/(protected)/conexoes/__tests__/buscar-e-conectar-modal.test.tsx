@@ -1,9 +1,10 @@
 import React from "react";
-import { render, screen, waitFor } from "@/helpers/test/test-helper";
+import { act, render, screen, waitFor } from "@/helpers/test/test-helper";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
 
-import type { Usuario } from "@/types/conexao";
+import type { Conexao, Usuario } from "@/types/conexao";
+import { StatusConexao } from "@/types/enum/status-conexao";
 import { toast } from "@/components/toast";
 import ApiError from "@/types/application-error";
 import { DEFAULT_ERROR_MESSAGE } from "@/helpers/route-helpers";
@@ -19,6 +20,11 @@ jest.mock("@/components/toast", () => ({
 const mockUseBuscarUsuarios = jest.fn();
 jest.mock("@/hooks/use-buscar-usuarios", () => ({
   useBuscarUsuarios: (q: string) => mockUseBuscarUsuarios(q),
+}));
+
+const mockUseConexoes = jest.fn();
+jest.mock("@/hooks/use-conexoes", () => ({
+  useConexoes: () => mockUseConexoes(),
 }));
 
 jest.mock("@/services/conexoes-service", () => ({
@@ -54,11 +60,35 @@ function mockBuscarUsuarios(data: Usuario[] | undefined, isLoading = false) {
   });
 }
 
+function mockConexoes(data: Conexao[]) {
+  mockUseConexoes.mockReturnValue({
+    data,
+    isLoading: false,
+    isError: false,
+    refetch: jest.fn(),
+  });
+}
+
+function createConexao(idUsuario: string, status: StatusConexao): Conexao {
+  return {
+    uuid: `conexao-${idUsuario}`,
+    usuarioConexao: {
+      id: idUsuario,
+      nome: `Usuario ${idUsuario}`,
+      email: `${idUsuario}@email.com`,
+    },
+    status,
+    criadoEm: "2026-12-31T10:00:00",
+    atualizadoEm: "2026-12-31T10:00:00",
+  };
+}
+
 // ── setup ──────────────────────────────────────────────────────────────────
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockBuscarUsuarios(undefined, false);
+  mockConexoes([]);
 });
 
 // ── testes ─────────────────────────────────────────────────────────────────
@@ -291,6 +321,169 @@ describe("BuscarEConectarModal", () => {
         // onOpenChange é chamado com false e handleOpenChange limpa o search
         expect(onOpenChange).toHaveBeenCalledWith(false);
       });
+    });
+  });
+
+  describe("botão Conectar desabilitado", () => {
+    async function buscarUsuario(user: ReturnType<typeof userEvent.setup>, termo = "Jo") {
+      const input = screen.getByPlaceholderText("Buscar por nome ou email");
+      await user.type(input, termo);
+      await waitFor(
+        () => {
+          expect(screen.getByRole("button", { name: "Conectar" })).toBeVisible();
+        },
+        { timeout: 1000 },
+      );
+    }
+
+    it("CONX-01 desabilita o botão Conectar para usuário com conexão PENDENTE", async () => {
+      const user = userEvent.setup();
+      mockConexoes([createConexao("user-1", StatusConexao.PENDENTE)]);
+      mockBuscarUsuarios([usuario1], false);
+      render(<BuscarEConectarModal {...defaultProps} />);
+
+      await buscarUsuario(user);
+
+      expect(screen.getByRole("button", { name: "Conectar" })).toBeDisabled();
+    });
+
+    it("CONX-01 desabilita o botão Conectar para usuário com conexão ACEITA", async () => {
+      const user = userEvent.setup();
+      mockConexoes([createConexao("user-1", StatusConexao.ACEITA)]);
+      mockBuscarUsuarios([usuario1], false);
+      render(<BuscarEConectarModal {...defaultProps} />);
+
+      await buscarUsuario(user);
+
+      expect(screen.getByRole("button", { name: "Conectar" })).toBeDisabled();
+    });
+
+    it("CONX-01 mantém o botão Conectar habilitado para usuário sem conexão existente", async () => {
+      const user = userEvent.setup();
+      mockConexoes([]);
+      mockBuscarUsuarios([usuario1], false);
+      render(<BuscarEConectarModal {...defaultProps} />);
+
+      await buscarUsuario(user);
+
+      expect(screen.getByRole("button", { name: "Conectar" })).toBeEnabled();
+    });
+
+    it("CONX-02 desabilita o botão Conectar imediatamente após envio bem-sucedido e mantém em nova busca", async () => {
+      conexoesService.enviarSolicitacao.mockResolvedValueOnce(undefined);
+      mockUseBuscarUsuarios.mockImplementation((q: string) => ({
+        data: q.trim().length >= 2 ? [usuario1] : undefined,
+        isLoading: false,
+        isError: false,
+        refetch: jest.fn(),
+      }));
+      const user = userEvent.setup();
+      render(<BuscarEConectarModal {...defaultProps} />);
+
+      await buscarUsuario(user);
+      await user.click(screen.getByRole("button", { name: "Conectar" }));
+
+      await waitFor(() => {
+        expect(toast.success).toHaveBeenCalledWith("Solicitação enviada!");
+      });
+      expect(screen.getByRole("button", { name: "Conectar" })).toBeDisabled();
+
+      const input = screen.getByPlaceholderText("Buscar por nome ou email");
+      await user.clear(input);
+      await waitFor(
+        () => {
+          expect(screen.queryByRole("button", { name: "Conectar" })).not.toBeInTheDocument();
+        },
+        { timeout: 1000 },
+      );
+
+      await user.type(input, "Jo");
+      await waitFor(
+        () => {
+          expect(screen.getByRole("button", { name: "Conectar" })).toBeDisabled();
+        },
+        { timeout: 1000 },
+      );
+    });
+
+    it("CONX-03 desabilita todos os botões Conectar enquanto uma solicitação está em andamento", async () => {
+      let resolver!: (value: unknown) => void;
+      conexoesService.enviarSolicitacao.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolver = resolve;
+          }),
+      );
+      const user = userEvent.setup();
+      mockBuscarUsuarios([usuario1, usuario2], false);
+      render(<BuscarEConectarModal {...defaultProps} />);
+
+      const input = screen.getByPlaceholderText("Buscar por nome ou email");
+      await user.type(input, "Jo");
+      await waitFor(
+        () => {
+          expect(screen.getAllByRole("button", { name: "Conectar" })).toHaveLength(2);
+        },
+        { timeout: 1000 },
+      );
+
+      await user.click(screen.getAllByRole("button", { name: "Conectar" })[0]);
+
+      await waitFor(() => {
+        expect(conexoesService.enviarSolicitacao).toHaveBeenCalledWith({
+          idDestinatario: "user-1",
+        });
+      });
+      expect(screen.getAllByRole("button", { name: "Conectar" })[0]).toBeDisabled();
+      expect(screen.getAllByRole("button", { name: "Conectar" })[1]).toBeDisabled();
+
+      await act(async () => {
+        resolver(undefined);
+      });
+
+      await waitFor(() => {
+        expect(toast.success).toHaveBeenCalledWith("Solicitação enviada!");
+      });
+      expect(screen.getAllByRole("button", { name: "Conectar" })[0]).toBeDisabled();
+      expect(screen.getAllByRole("button", { name: "Conectar" })[1]).toBeEnabled();
+    });
+
+    it("CONX-04 mantém o botão Conectar habilitado quando o envio falha", async () => {
+      const apiError = new ApiError({ codigo: 400, descricao: "Erro ao conectar" }, 400);
+      conexoesService.enviarSolicitacao.mockRejectedValueOnce(apiError);
+      const user = userEvent.setup();
+      mockBuscarUsuarios([usuario1], false);
+      render(<BuscarEConectarModal {...defaultProps} />);
+
+      await buscarUsuario(user);
+      await user.click(screen.getByRole("button", { name: "Conectar" }));
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith("Erro ao conectar");
+      });
+      expect(screen.getByRole("button", { name: "Conectar" })).toBeEnabled();
+    });
+
+    it("CONX-05 mantém o botão Conectar habilitado para conexões RECUSADA e REMOVIDA", async () => {
+      const user = userEvent.setup();
+      mockConexoes([
+        createConexao("user-1", StatusConexao.RECUSADA),
+        createConexao("user-2", StatusConexao.REMOVIDA),
+      ]);
+      mockBuscarUsuarios([usuario1, usuario2], false);
+      render(<BuscarEConectarModal {...defaultProps} />);
+
+      const input = screen.getByPlaceholderText("Buscar por nome ou email");
+      await user.type(input, "Jo");
+      await waitFor(
+        () => {
+          expect(screen.getAllByRole("button", { name: "Conectar" })).toHaveLength(2);
+        },
+        { timeout: 1000 },
+      );
+
+      expect(screen.getAllByRole("button", { name: "Conectar" })[0]).toBeEnabled();
+      expect(screen.getAllByRole("button", { name: "Conectar" })[1]).toBeEnabled();
     });
   });
 });

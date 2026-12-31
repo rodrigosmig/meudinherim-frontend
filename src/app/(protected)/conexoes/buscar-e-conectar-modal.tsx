@@ -8,11 +8,13 @@ import { Button } from "@/components/primitives/button";
 import { Input } from "@/components/primitives/input";
 import { toast } from "@/components/toast";
 import { useBuscarUsuarios } from "@/hooks/use-buscar-usuarios";
+import { useConexoes } from "@/hooks/use-conexoes";
 import { keysToInvalidateForConexao } from "@/helpers/query-keys-helper";
 import { DEFAULT_ERROR_MESSAGE } from "@/helpers/route-helpers";
 import { conexoesService } from "@/services/conexoes-service";
 import ApiError from "@/types/application-error";
 import { Usuario } from "@/types/conexao";
+import { StatusConexao } from "@/types/enum/status-conexao";
 
 interface BuscarEConectarModalProps {
   open: boolean;
@@ -23,6 +25,7 @@ export default function BuscarEConectarModal({ open, onOpenChange }: BuscarECone
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [solicitados, setSolicitados] = useState<Set<string>>(new Set());
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -42,10 +45,22 @@ export default function BuscarEConectarModal({ open, onOpenChange }: BuscarECone
   }, [search]);
 
   const { data: resultados, isLoading: buscando } = useBuscarUsuarios(debouncedSearch);
+  const { data: conexoes } = useConexoes();
+
+  const idsComConexaoAtiva = new Set(
+    (conexoes ?? [])
+      .filter(
+        (conexao) =>
+          conexao.status === StatusConexao.PENDENTE ||
+          conexao.status === StatusConexao.ACEITA,
+      )
+      .map((conexao) => conexao.usuarioConexao.id),
+  );
 
   const mutation = useMutation({
     mutationFn: (id: string) => conexoesService.enviarSolicitacao({ idDestinatario: id }),
-    onSuccess: () => {
+    onSuccess: (_data, id) => {
+      setSolicitados((prev) => new Set(prev).add(id));
       toast.success("Solicitação enviada!");
       void Promise.all(
         keysToInvalidateForConexao.map((key) =>
@@ -113,7 +128,11 @@ export default function BuscarEConectarModal({ open, onOpenChange }: BuscarECone
                   <Button
                     icon={UserPlus}
                     variant="primary"
-                    disabled={mutation.isPending}
+                    disabled={
+                      mutation.isPending ||
+                      solicitados.has(usuario.id) ||
+                      idsComConexaoAtiva.has(usuario.id)
+                    }
                     onClick={() => mutation.mutate(usuario.id)}
                   >
                     Conectar
