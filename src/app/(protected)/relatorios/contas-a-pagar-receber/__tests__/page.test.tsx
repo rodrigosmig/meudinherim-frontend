@@ -384,3 +384,130 @@ describe("ContasAPagarReceberPage - exibição do relatório filtrado", () => {
     expect(within(tabela).queryByText(/crédito/i)).not.toBeInTheDocument();
   });
 });
+
+describe("ContasAPagarReceberPage - dados da parcela", () => {
+  const dadosParcelaParcelado = {
+    ...dadosParcela,
+    idParcela: "parcela-1",
+    numeroDaParcela: 1,
+    totalDeParcelas: 2,
+    valorTotal: 0.25,
+  };
+
+  it("REL-01 exibe Parcela X/Y e Total abaixo da descrição do item parcelado", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () =>
+        createReportResponse({
+          contasAPagar: {
+            itens: [
+              createConta({
+                uuid: "pagar-parcelado",
+                descricao: "Compra parcelada",
+                valor: 0.12,
+                parcelado: true,
+                dadosParcela: dadosParcelaParcelado,
+              }),
+            ],
+            total: 0.12,
+          },
+        }),
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Contas a Pagar:");
+
+    await user.click(screen.getByRole("button", { name: "Contas a Pagar (1)" }));
+
+    const descricaoCell = screen.getByText("Compra parcelada").closest("td");
+    expect(descricaoCell).not.toBeNull();
+    expect(
+      within(descricaoCell as HTMLElement).getByText(
+        /Parcela 1\/2 • Total: R\$\s*0,25/,
+      ),
+    ).toBeVisible();
+  });
+
+  it("REL-02 não exibe linha de parcela para item não parcelado ou com dadosParcela nula", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () =>
+        createReportResponse({
+          contasAPagar: {
+            itens: [
+              createConta({ uuid: "pagar-1", descricao: "Conta comum" }),
+              createConta({
+                uuid: "pagar-2",
+                descricao: "Parcelado sem dados",
+                parcelado: true,
+                dadosParcela: null as unknown as ContaAgendada["dadosParcela"],
+              }),
+            ],
+            total: 2400,
+          },
+        }),
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Contas a Pagar:");
+
+    await user.click(screen.getByRole("button", { name: "Contas a Pagar (2)" }));
+
+    expect(screen.getByText("Conta comum")).toBeVisible();
+    expect(screen.getByText("Parcelado sem dados")).toBeVisible();
+    expect(screen.queryByText(/^Parcela \d+\/\d+/)).not.toBeInTheDocument();
+  });
+
+  it("REL-03 exibe linha de parcela nas abas Contas a Receber e Contas a Pagar", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () =>
+        createReportResponse({
+          contasAPagar: {
+            itens: [
+              createConta({
+                uuid: "pagar-parcelado",
+                descricao: "Parcela a pagar",
+                parcelado: true,
+                dadosParcela: {
+                  ...dadosParcelaParcelado,
+                  numeroDaParcela: 2,
+                  totalDeParcelas: 3,
+                  valorTotal: 90,
+                },
+              }),
+            ],
+            total: 30,
+          },
+          contasAReceber: {
+            itens: [
+              createConta({
+                uuid: "receber-parcelado",
+                descricao: "Parcela a receber",
+                tipo: TipoContaAgendada.CONTA_A_RECEBER,
+                parcelado: true,
+                dadosParcela: dadosParcelaParcelado,
+              }),
+            ],
+            total: 0.12,
+          },
+        }),
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Contas a Receber:");
+
+    expect(
+      screen.getByText(/Parcela 1\/2 • Total: R\$\s*0,25/),
+    ).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Contas a Pagar (1)" }));
+
+    expect(
+      screen.getByText(/Parcela 2\/3 • Total: R\$\s*90,00/),
+    ).toBeVisible();
+  });
+});

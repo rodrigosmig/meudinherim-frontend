@@ -540,4 +540,44 @@ describe("TabelaLancamentosConta", () => {
       });
     });
   });
+
+  describe("dados da parcela", () => {
+    it("LANC-01 exibe Parcela X/Y abaixo da descrição do lançamento com parcela", () => {
+      render(
+        <TabelaLancamentosConta lancamentos={[lancamentoParcelaAPagar]} />,
+        { wrapper: createWrapper() },
+      );
+
+      const descricaoCell = screen.getByText("Parcela Aluguel").closest("td");
+      expect(descricaoCell).not.toBeNull();
+      expect(
+        within(descricaoCell as HTMLElement).getByText("Parcela 2/6"),
+      ).toBeVisible();
+      expect(
+        within(descricaoCell as HTMLElement).queryByText(/Total:/),
+      ).not.toBeInTheDocument();
+    });
+
+    it("LANC-01 exibe Parcela X/Y para lançamento de conta a receber com parcela", () => {
+      render(
+        <TabelaLancamentosConta lancamentos={[lancamentoParcelaAReceber]} />,
+        { wrapper: createWrapper() },
+      );
+
+      expect(screen.getByText("Parcela 1/4")).toBeVisible();
+    });
+
+    it("LANC-02 não exibe linha de parcela para lançamento com parcela nula", () => {
+      render(
+        <TabelaLancamentosConta
+          lancamentos={[lancamentoSimples, lancamentoContaAPagar]}
+        />,
+        { wrapper: createWrapper() },
+      );
+
+      expect(
+        screen.queryByText(/^Parcela \d+\/\d+$/),
+      ).not.toBeInTheDocument();
+    });
+  });
 });
