@@ -213,9 +213,16 @@ export default function ContasAPagarReceberPage() {
                     <Table.Td>{toBrDate(item.dataVencimento)}</Table.Td>
                     <Table.Td>{item.categoria.descricao}</Table.Td>
                     <Table.Td>
-                      <span className="inline-flex items-center gap-1.5">
-                        {item.descricao}
-                        <TagsPopover tags={item.tags} />
+                      <span className="flex flex-col">
+                        <span className="inline-flex items-center gap-1.5">
+                          {item.descricao}
+                          <TagsPopover tags={item.tags} />
+                        </span>
+                        {item.parcelado && item.dadosParcela && (
+                          <span className="text-xs text-gray-400 font-normal">
+                            Parcela {item.dadosParcela.numeroDaParcela}/{item.dadosParcela.totalDeParcelas} • Total: {toCurrency(item.dadosParcela.valorTotal)}
+                          </span>
+                        )}
                       </span>
                     </Table.Td>
                     <Table.Td

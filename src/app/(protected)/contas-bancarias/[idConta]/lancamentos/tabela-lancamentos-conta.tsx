@@ -155,9 +155,16 @@ export default function TabelaLancamentosConta({ lancamentos }: Readonly<TabelaL
           </Table.Td>
 
           <Table.Td>
-            <span className="inline-flex items-center gap-1.5">
-              {lancamento.descricao}
-              <TagsPopover tags={lancamento.tags} />
+            <span className="flex flex-col">
+              <span className="inline-flex items-center gap-1.5">
+                {lancamento.descricao}
+                <TagsPopover tags={lancamento.tags} />
+              </span>
+              {lancamento.parcela && (
+                <span className="text-xs text-gray-400 font-normal">
+                  Parcela {lancamento.parcela.numeroDaParcela}/{lancamento.parcela.totalDeParcelas}
+                </span>
+              )}
             </span>
           </Table.Td>
 
