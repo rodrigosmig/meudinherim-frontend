@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { format } from "date-fns";
 
-import { toCurrency } from "@/helpers/string-helper";
+import { ValorCobranca } from "@/components/valor-cobranca";
 import { CobrancaRecebida } from "@/types/cobranca";
 import { StatusCobranca } from "@/types/enum/status-cobranca";
 
@@ -10,14 +10,18 @@ interface CobrancasRecebidasSectionProps {
 }
 
 export function CobrancasRecebidasSection({ cobrancas }: CobrancasRecebidasSectionProps) {
-  const abertas = cobrancas.filter((c) => c.status === StatusCobranca.ABERTO);
+  const pendentes = cobrancas.filter(
+    (c) =>
+      c.status === StatusCobranca.ABERTO ||
+      c.status === StatusCobranca.EM_ANDAMENTO,
+  );
 
   return (
     <div className="bg-gray-800/70 border border-gray-700/40 rounded-2xl p-5 backdrop-blur-sm">
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-2">
           <div className="w-1 h-4 rounded-full bg-amber-500" />
-          <h3 className="text-sm font-semibold text-gray-200">Cobranças Recebidas em Aberto</h3>
+          <h3 className="text-sm font-semibold text-gray-200">Cobranças Recebidas</h3>
         </div>
         <Link
           href="/cobrancas"
@@ -27,15 +31,15 @@ export function CobrancasRecebidasSection({ cobrancas }: CobrancasRecebidasSecti
         </Link>
       </div>
 
-      {abertas.length === 0 && (
+      {pendentes.length === 0 && (
         <p className="text-sm text-gray-500 text-center py-4">
-          Nenhuma cobrança recebida em aberto.
+          Nenhuma cobrança recebida pendente.
         </p>
       )}
 
-      {abertas.length > 0 && (
+      {pendentes.length > 0 && (
         <ul className="divide-y divide-gray-700/40">
-          {abertas.map((c) => (
+          {pendentes.map((c) => (
             <li key={c.uuid} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
               <div className="flex flex-col min-w-0">
                 <span className="text-sm font-medium text-gray-200 truncate">{c.cobrador.nome}</span>
@@ -54,7 +58,13 @@ export function CobrancasRecebidasSection({ cobrancas }: CobrancasRecebidasSecti
                     Pendente
                   </span>
                 )}
-                <span className="text-sm font-bold text-gray-200">{toCurrency(c.valor)}</span>
+                <ValorCobranca
+                  className="text-sm font-bold text-gray-200"
+                  valor={c.valor}
+                  isParcelado={c.isParcelado}
+                  quantidadeParcelas={c.quantidadeParcelas}
+                  valorParcela={c.valorParcela}
+                />
               </div>
             </li>
           ))}
