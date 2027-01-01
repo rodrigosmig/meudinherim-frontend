@@ -27,6 +27,8 @@ const cobrancaAberta: CobrancaRecebida = {
   gerouContaAPagar: false,
   data: "2025-02-01",
   isParcelado: false,
+  quantidadeParcelas: 1,
+  valorParcela: 2500,
 };
 
 const cobrancaComContaGerada: CobrancaRecebida = {
@@ -39,6 +41,8 @@ const cobrancaComContaGerada: CobrancaRecebida = {
   gerouContaAPagar: true,
   data: "2025-01-20",
   isParcelado: false,
+  quantidadeParcelas: 1,
+  valorParcela: 450,
 };
 
 const cobrancaPaga: CobrancaRecebida = {
@@ -52,6 +56,8 @@ const cobrancaPaga: CobrancaRecebida = {
   gerouContaAPagar: true,
   data: "2025-01-05",
   isParcelado: false,
+  quantidadeParcelas: 1,
+  valorParcela: 1200,
 };
 
 const cobrancaEmAndamento: CobrancaRecebida = {
@@ -64,6 +70,22 @@ const cobrancaEmAndamento: CobrancaRecebida = {
   gerouContaAPagar: true,
   data: "2025-01-18",
   isParcelado: true,
+  quantidadeParcelas: 10,
+  valorParcela: 314.95,
+};
+
+const cobrancaParcelada: CobrancaRecebida = {
+  uuid: "cob-rec-5",
+  cobrador: { id: "user-5", nome: "Patrícia Rocha", email: "patricia@email.com" },
+  descricao: "Curso parcelado",
+  valor: 175,
+  status: StatusCobranca.ABERTO,
+  criadoEm: "2025-01-22T09:00:00",
+  gerouContaAPagar: false,
+  data: "2025-01-22",
+  isParcelado: true,
+  quantidadeParcelas: 3,
+  valorParcela: 58.33,
 };
 
 const defaultProps = {
@@ -128,6 +150,36 @@ describe("TabelaCobrancasRecebidas", () => {
 
       expect(screen.getByText("Carlos Oliveira")).toBeVisible();
       expect(screen.getByText("Roberto Lima")).toBeVisible();
+    });
+
+    it("COB-01 exibe a linha de parcelamento abaixo do valor total na cobrança recebida parcelada", () => {
+      render(
+        <TabelaCobrancasRecebidas
+          {...defaultProps}
+          cobrancas={[cobrancaParcelada]}
+        />,
+      );
+
+      const valorTotal = screen.getByText("R$ 175,00");
+      const linhaParcelamento = screen.getByText("3x de R$ 58,33");
+      expect(valorTotal).toBeVisible();
+      expect(linhaParcelamento).toBeVisible();
+      expect(
+        valorTotal.compareDocumentPosition(linhaParcelamento) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it("COB-02 exibe somente o valor total na cobrança recebida não parcelada", () => {
+      render(
+        <TabelaCobrancasRecebidas
+          {...defaultProps}
+          cobrancas={[cobrancaAberta]}
+        />,
+      );
+
+      expect(screen.getByText("R$ 2.500,00")).toBeVisible();
+      expect(screen.queryByText(/\dx de R\$/)).not.toBeInTheDocument();
     });
   });
 

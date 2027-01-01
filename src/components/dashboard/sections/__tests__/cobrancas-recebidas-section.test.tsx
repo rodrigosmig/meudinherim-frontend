@@ -26,6 +26,8 @@ function criarCobranca(overrides: Partial<CobrancaRecebida> = {}): CobrancaReceb
     gerouContaAPagar: false,
     data: "2025-12-15",
     isParcelado: false,
+    quantidadeParcelas: 1,
+    valorParcela: 150.0,
     ...overrides,
   };
 }

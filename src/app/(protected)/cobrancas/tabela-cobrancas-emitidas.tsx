@@ -2,7 +2,8 @@
 
 import { Button } from "@/components/primitives/button";
 import { Table } from "@/components/primitives/table";
-import { toBrDate, toCurrency } from "@/helpers/string-helper";
+import { ValorCobranca } from "@/components/valor-cobranca";
+import { toBrDate } from "@/helpers/string-helper";
 import { CobrancaEmitida } from "@/types/cobranca";
 import { StatusCobranca } from "@/types/enum/status-cobranca";
 import { Ban, BanknoteArrowUp } from "lucide-react";
@@ -35,7 +36,14 @@ export default function TabelaCobrancasEmitidas({
             <Table.Td>{c.devedor.nome}</Table.Td>
             <Table.Td>{c.descricao}</Table.Td>
             <Table.Td>{toBrDate(c.data)}</Table.Td>
-            <Table.Td className="text-negative">{toCurrency(c.valor)}</Table.Td>
+            <Table.Td className="text-negative">
+              <ValorCobranca
+                valor={c.valor}
+                isParcelado={c.isParcelado}
+                quantidadeParcelas={c.quantidadeParcelas}
+                valorParcela={c.valorParcela}
+              />
+            </Table.Td>
             <Table.Td>
               <div className="flex flex-col items-start gap-1">
                 <StatusBadge status={c.status} />

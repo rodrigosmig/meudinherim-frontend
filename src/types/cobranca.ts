@@ -16,6 +16,8 @@ export interface CobrancaEmitida {
   pagoEm?: string;
   data: string;
   isParcelado: boolean;
+  quantidadeParcelas: number;
+  valorParcela: number;
 }
 
 export interface CobrancaRecebida {
@@ -29,6 +31,8 @@ export interface CobrancaRecebida {
   gerouContaAPagar: boolean;
   data: string;
   isParcelado: boolean;
+  quantidadeParcelas: number;
+  valorParcela: number;
 }
 
 export interface ListarCobrancasRequest {
