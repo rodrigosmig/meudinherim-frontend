@@ -54,6 +54,18 @@ const cobrancaPaga: CobrancaRecebida = {
   isParcelado: false,
 };
 
+const cobrancaEmAndamento: CobrancaRecebida = {
+  uuid: "cob-rec-4",
+  cobrador: { id: "user-4", nome: "Fernanda Alves", email: "fernanda@email.com" },
+  descricao: "TV parcelada",
+  valor: 3149.5,
+  status: StatusCobranca.EM_ANDAMENTO,
+  criadoEm: "2025-01-18T11:00:00",
+  gerouContaAPagar: true,
+  data: "2025-01-18",
+  isParcelado: true,
+};
+
 const defaultProps = {
   cobrancas: [cobrancaAberta],
   onGerarContaAPagar: jest.fn(),
@@ -212,6 +224,61 @@ describe("TabelaCobrancasRecebidas", () => {
       expect(
         screen.queryByRole("button", { name: "Marcar como pago" }),
       ).not.toBeInTheDocument();
+    });
+
+    it("COB-08 exibe somente Marcar como pago para cobrança recebida EM_ANDAMENTO", () => {
+      render(
+        <TabelaCobrancasRecebidas
+          {...defaultProps}
+          cobrancas={[cobrancaEmAndamento]}
+        />,
+      );
+
+      expect(
+        screen.getByRole("button", { name: "Marcar como pago" }),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: "Gerar conta a pagar" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Conta gerada" }),
+      ).not.toBeInTheDocument();
+      expect(screen.getAllByRole("button")).toHaveLength(1);
+    });
+
+    it("COB-10 mantém Gerar conta a pagar e Marcar como pago para cobrança recebida ABERTO", () => {
+      render(
+        <TabelaCobrancasRecebidas
+          {...defaultProps}
+          cobrancas={[cobrancaAberta]}
+        />,
+      );
+
+      expect(
+        screen.getByRole("button", { name: "Gerar conta a pagar" }),
+      ).toBeEnabled();
+      expect(
+        screen.getByRole("button", { name: "Marcar como pago" }),
+      ).toBeVisible();
+    });
+
+    it("COB-10 desabilita Gerar conta a pagar como Conta gerada quando ABERTO já gerou conta a pagar", () => {
+      render(
+        <TabelaCobrancasRecebidas
+          {...defaultProps}
+          cobrancas={[cobrancaComContaGerada]}
+        />,
+      );
+
+      expect(
+        screen.getByRole("button", { name: "Conta gerada" }),
+      ).toBeDisabled();
+      expect(
+        screen.queryByRole("button", { name: "Gerar conta a pagar" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Marcar como pago" }),
+      ).toBeVisible();
     });
   });
 });

@@ -27,6 +27,8 @@ export default function TabelaCobrancasEmitidas({
     <Table.Root theadData={CABECALHO}>
       {cobrancas.map((c) => {
         const isAberto = c.status === StatusCobranca.ABERTO;
+        const podeMarcarComoPaga =
+          isAberto || c.status === StatusCobranca.EM_ANDAMENTO;
 
         return (
           <Table.Tr key={c.uuid} className="text-sm md:text-base font-semibold">
@@ -46,27 +48,27 @@ export default function TabelaCobrancasEmitidas({
             </Table.Td>
 
             <Table.Td className="flex items-center gap-2">
+              {podeMarcarComoPaga && (
+                <Button
+                  icon={BanknoteArrowUp}
+                  tooltip="Marcar como pago"
+                  aria-label="Marcar como pago"
+                  disabled={isMutating}
+                  onClick={() =>
+                    onMarcarComoPaga({ uuid: c.uuid, nomeDevedor: c.devedor.nome })
+                  }
+                />
+              )}
               {isAberto && (
-                <>
-                  <Button
-                    icon={BanknoteArrowUp}
-                    tooltip="Marcar como pago"
-                    aria-label="Marcar como pago"
-                    disabled={isMutating}
-                    onClick={() =>
-                      onMarcarComoPaga({ uuid: c.uuid, nomeDevedor: c.devedor.nome })
-                    }
-                  />
-                  <Button
-                    icon={Ban}
-                    tooltip="Cancelar"
-                    aria-label="Cancelar"
-                    disabled={isMutating}
-                    onClick={() =>
-                      onCancelar({ uuid: c.uuid, nomeDevedor: c.devedor.nome })
-                    }
-                  />
-                </>
+                <Button
+                  icon={Ban}
+                  tooltip="Cancelar"
+                  aria-label="Cancelar"
+                  disabled={isMutating}
+                  onClick={() =>
+                    onCancelar({ uuid: c.uuid, nomeDevedor: c.devedor.nome })
+                  }
+                />
               )}
             </Table.Td>
           </Table.Tr>

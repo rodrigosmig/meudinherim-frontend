@@ -27,6 +27,8 @@ export default function TabelaCobrancasRecebidas({
     <Table.Root theadData={CABECALHO}>
       {cobrancas.map((c) => {
         const isAberto = c.status === StatusCobranca.ABERTO;
+        const podeMarcarComoPaga =
+          isAberto || c.status === StatusCobranca.EM_ANDAMENTO;
 
         return (
           <Table.Tr key={c.uuid} className="text-sm md:text-base font-semibold">
@@ -47,24 +49,24 @@ export default function TabelaCobrancasRecebidas({
 
             <Table.Td className="flex items-center gap-2">
               {isAberto && (
-                <>
-                  <Button
-                    icon={FilePlus}
-                    tooltip={c.gerouContaAPagar ? "Conta gerada" : "Gerar conta a pagar"}
-                    aria-label={c.gerouContaAPagar ? "Conta gerada" : "Gerar conta a pagar"}
-                    disabled={c.gerouContaAPagar || isMutating}
-                    onClick={() => onGerarContaAPagar(c.uuid)}
-                  />
-                  <Button
-                    icon={BanknoteArrowUp}
-                    tooltip="Marcar como pago"
-                    aria-label="Marcar como pago"
-                    disabled={isMutating}
-                    onClick={() =>
-                      onMarcarComoPaga({ uuid: c.uuid, nomeCobrador: c.cobrador.nome })
-                    }
-                  />
-                </>
+                <Button
+                  icon={FilePlus}
+                  tooltip={c.gerouContaAPagar ? "Conta gerada" : "Gerar conta a pagar"}
+                  aria-label={c.gerouContaAPagar ? "Conta gerada" : "Gerar conta a pagar"}
+                  disabled={c.gerouContaAPagar || isMutating}
+                  onClick={() => onGerarContaAPagar(c.uuid)}
+                />
+              )}
+              {podeMarcarComoPaga && (
+                <Button
+                  icon={BanknoteArrowUp}
+                  tooltip="Marcar como pago"
+                  aria-label="Marcar como pago"
+                  disabled={isMutating}
+                  onClick={() =>
+                    onMarcarComoPaga({ uuid: c.uuid, nomeCobrador: c.cobrador.nome })
+                  }
+                />
               )}
             </Table.Td>
           </Table.Tr>

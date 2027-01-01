@@ -40,6 +40,17 @@ const cobrancaPaga: CobrancaEmitida = {
   isParcelado: false,
 };
 
+const cobrancaEmAndamento: CobrancaEmitida = {
+  uuid: "cob-3",
+  devedor: { id: "user-3", nome: "Pedro Costa", email: "pedro@email.com" },
+  descricao: "Notebook parcelado",
+  valor: 3000,
+  status: StatusCobranca.EM_ANDAMENTO,
+  criadoEm: "2025-01-12T09:00:00",
+  data: "2025-01-12",
+  isParcelado: true,
+};
+
 const defaultProps = {
   cobrancas: [cobrancaAberta],
   onMarcarComoPaga: jest.fn(),
@@ -177,6 +188,39 @@ describe("TabelaCobrancasEmitidas", () => {
       expect(
         screen.queryByRole("button", { name: "Cancelar" }),
       ).not.toBeInTheDocument();
+    });
+
+    it("COB-07 exibe somente Marcar como pago para cobrança emitida EM_ANDAMENTO", () => {
+      render(
+        <TabelaCobrancasEmitidas
+          {...defaultProps}
+          cobrancas={[cobrancaEmAndamento]}
+        />,
+      );
+
+      expect(
+        screen.getByRole("button", { name: "Marcar como pago" }),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: "Cancelar" }),
+      ).not.toBeInTheDocument();
+      expect(screen.getAllByRole("button")).toHaveLength(1);
+    });
+
+    it("COB-09 mantém Marcar como pago e Cancelar para cobrança emitida ABERTO", () => {
+      render(
+        <TabelaCobrancasEmitidas
+          {...defaultProps}
+          cobrancas={[cobrancaAberta]}
+        />,
+      );
+
+      expect(
+        screen.getByRole("button", { name: "Marcar como pago" }),
+      ).toBeVisible();
+      expect(
+        screen.getByRole("button", { name: "Cancelar" }),
+      ).toBeVisible();
     });
   });
 });
