@@ -46,8 +46,7 @@ export interface ListarCobrancasRequest {
 
 export interface GerarContaAPagarRequest {
   idCategoria: string;
-  isParcelado?: boolean;
-  quantidadeParcelas?: number;
+  descricao?: string;
 }
 
 export interface GerarContaAPagarResponse {

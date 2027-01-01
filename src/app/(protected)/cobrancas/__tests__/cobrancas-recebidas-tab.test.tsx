@@ -27,16 +27,15 @@ jest.mock("../gerar-conta-pagar-modal", () => ({
   default: ({
     open,
     onOpenChange,
-    cobrancaUuid,
+    cobranca,
   }: {
-    cobrancaUuid: string;
-    valorCobranca: number;
+    cobranca: { uuid: string; descricao: string };
     open: boolean;
     onOpenChange: (open: boolean) => void;
   }) =>
     open ? (
-      <div data-testid="gerar-conta-pagar-modal">
-        Modal para {cobrancaUuid}
+      <div data-testid="gerar-conta-pagar-modal" data-descricao={cobranca.descricao}>
+        Modal para {cobranca.uuid}
         <button onClick={() => onOpenChange(false)}>Fechar modal</button>
       </div>
     ) : null,
@@ -303,7 +302,10 @@ describe("CobrancasRecebidasTab", () => {
 
       await user.click(screen.getByTestId("gerar-conta-cob-rec-1"));
 
-      expect(screen.getByTestId("gerar-conta-pagar-modal")).toBeVisible();
+      const modal = screen.getByTestId("gerar-conta-pagar-modal");
+      expect(modal).toBeVisible();
+      expect(modal).toHaveTextContent("Modal para cob-rec-1");
+      expect(modal).toHaveAttribute("data-descricao", "Mensalidade escolar");
     });
   });
 

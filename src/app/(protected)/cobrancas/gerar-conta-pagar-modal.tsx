@@ -10,7 +10,6 @@ import Modal from "@/components/modal";
 import { Button } from "@/components/primitives/button";
 import { Input } from "@/components/primitives/input";
 import { Select } from "@/components/primitives/select";
-import Switch from "@/components/primitives/switch";
 import Text from "@/components/primitives/text";
 import { toast } from "@/components/toast";
 
@@ -31,17 +30,16 @@ import {
 } from "@/schema-validation/gerar-conta-pagar";
 import { cobrancasService } from "@/services/cobrancas-service";
 import ApiError from "@/types/application-error";
+import type { CobrancaRecebida, GerarContaAPagarRequest } from "@/types/cobranca";
 
 type Props = {
-  cobrancaUuid: string;
-  valorCobranca: number;
+  cobranca: CobrancaRecebida;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
 
 export default function GerarContaAPagarModal({
-  cobrancaUuid,
-  valorCobranca,
+  cobranca,
   open,
   onOpenChange,
 }: Readonly<Props>) {
@@ -57,47 +55,22 @@ export default function GerarContaAPagarModal({
     resolver: zodResolver(gerarContaAPagarSchema),
     defaultValues: {
       idCategoria: "",
-      isParcelado: false,
-      quantidadeParcelas: undefined,
+      descricao: cobranca.descricao,
     },
   });
-
-  const parcelado = form.watch("isParcelado");
-  const quantidadeParcelas = form.watch("quantidadeParcelas");
-
-  const valorParcela =
-    valorCobranca && quantidadeParcelas && quantidadeParcelas > 0
-      ? valorCobranca / quantidadeParcelas
-      : 0;
 
   useEffect(() => {
     if (!open) {
       form.reset({
         idCategoria: "",
-        isParcelado: false,
-        quantidadeParcelas: undefined,
+        descricao: cobranca.descricao,
       });
     }
-  }, [open, form]);
-
-  function handleParceladoSwitch(checked: boolean) {
-    form.setValue("isParcelado", checked);
-    if (!checked) {
-      form.setValue("quantidadeParcelas", undefined);
-    }
-  }
+  }, [open, form, cobranca.descricao]);
 
   const mutation = useMutation({
-    mutationFn: ({
-      idCategoria,
-      isParcelado,
-      quantidadeParcelas,
-    }: GerarContaAPagarFormValue) =>
-      cobrancasService.gerarContaAPagar(cobrancaUuid, {
-        idCategoria,
-        isParcelado,
-        quantidadeParcelas,
-      }),
+    mutationFn: (payload: GerarContaAPagarRequest) =>
+      cobrancasService.gerarContaAPagar(cobranca.uuid, payload),
     onSuccess: () => {
       toast.success("Conta a pagar gerada!");
       onOpenChange(false);
@@ -121,14 +94,18 @@ export default function GerarContaAPagarModal({
   });
 
   function onSubmit(data: GerarContaAPagarFormValue) {
-    mutation.mutate(data);
+    const descricao = data.descricao.trim();
+    mutation.mutate({
+      idCategoria: data.idCategoria,
+      ...(descricao ? { descricao } : {}),
+    });
   }
 
   return (
     <Modal title="Gerar conta a pagar" open={open} onOpenChange={onOpenChange}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <Text variant="paragraph-medium" className="text-gray-300">
-          Valor da cobrança: {toCurrency(valorCobranca)}
+          Valor da cobrança: {toCurrency(cobranca.valor)}
         </Text>
 
         <Controller
@@ -150,48 +127,12 @@ export default function GerarContaAPagarModal({
           )}
         />
 
-        <div className="space-y-3">
-          <Switch
-            label="Parcelado"
-            checked={parcelado}
-            onCheckedChange={handleParceladoSwitch}
-          />
-
-          {parcelado && (
-            <>
-              <Input
-                placeholder="Informe o número de parcelas"
-                type="number"
-                inputMode="numeric"
-                min={2}
-                step={1}
-                onKeyDown={(e) => {
-                  if (
-                    !/^[0-9]$/.test(e.key) &&
-                    ![
-                      "Backspace",
-                      "Delete",
-                      "ArrowLeft",
-                      "ArrowRight",
-                      "Tab",
-                    ].includes(e.key)
-                  ) {
-                    e.preventDefault();
-                  }
-                }}
-                onInput={(e) => {
-                  const input = e.currentTarget as HTMLInputElement;
-                  input.value = input.value.replace(/[^0-9]/g, "");
-                }}
-                {...form.register("quantidadeParcelas", { valueAsNumber: true })}
-                error={form.formState.errors.quantidadeParcelas}
-              />
-              <Text variant="caption" className="text-gray-400">
-                Valor de cada parcela: {toCurrency(valorParcela)}
-              </Text>
-            </>
-          )}
-        </div>
+        <Input
+          label="Descrição"
+          placeholder={`Padrão: ${cobranca.descricao}`}
+          {...form.register("descricao")}
+          error={form.formState.errors.descricao}
+        />
 
         <div className="flex justify-end gap-2 pt-2">
           <Button
