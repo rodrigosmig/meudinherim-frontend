@@ -112,6 +112,20 @@ const cobrancaNaoParcelada: CobrancaRecebida = {
   valorParcela: 2500,
 };
 
+const cobrancaParcelada: CobrancaRecebida = {
+  uuid: "cob-rec-2",
+  cobrador: { id: "user-2", nome: "Ana Pereira", email: "ana@email.com" },
+  descricao: "Curso de inglês",
+  valor: 100,
+  status: StatusCobranca.ABERTO,
+  criadoEm: "2025-01-20T08:30:00",
+  gerouContaAPagar: false,
+  data: "2025-01-20",
+  isParcelado: true,
+  quantidadeParcelas: 3,
+  valorParcela: 33.33,
+};
+
 function mockCategorias(categoriasSaida: Categoria[] = [], isLoading = false) {
   mockUseCategorias.mockReturnValue({
     categoriasSaida,
@@ -392,6 +406,30 @@ describe("GerarContaAPagarModal", () => {
       await waitFor(() => {
         expect(toast.error).toHaveBeenCalledWith(DEFAULT_ERROR_MESSAGE);
       });
+    });
+  });
+
+  describe("parcelamento somente leitura", () => {
+    it("COB-12 exibe o parcelamento da cobrança abaixo do valor total", () => {
+      render(
+        <GerarContaAPagarModal {...defaultProps} cobranca={cobrancaParcelada} />,
+      );
+
+      const valorTotal = screen.getByText(/Valor da cobrança: R\$ 100,00/);
+      const linhaParcelamento = screen.getByText("3x de R$ 33,33");
+      expect(valorTotal).toBeVisible();
+      expect(linhaParcelamento).toBeVisible();
+      expect(
+        valorTotal.compareDocumentPosition(linhaParcelamento) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it("COB-13 exibe somente o valor total para cobrança não parcelada", () => {
+      render(<GerarContaAPagarModal {...defaultProps} />);
+
+      expect(screen.getByText(/Valor da cobrança: R\$ 2\.500,00/)).toBeVisible();
+      expect(screen.queryByText(/\dx de R\$/)).not.toBeInTheDocument();
     });
   });
 });

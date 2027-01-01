@@ -104,9 +104,16 @@ export default function GerarContaAPagarModal({
   return (
     <Modal title="Gerar conta a pagar" open={open} onOpenChange={onOpenChange}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        <Text variant="paragraph-medium" className="text-gray-300">
-          Valor da cobrança: {toCurrency(cobranca.valor)}
-        </Text>
+        <div className="flex flex-col">
+          <Text variant="paragraph-medium" className="text-gray-300">
+            Valor da cobrança: {toCurrency(cobranca.valor)}
+          </Text>
+          {cobranca.isParcelado && (
+            <Text variant="caption" className="text-gray-400">
+              {cobranca.quantidadeParcelas}x de {toCurrency(cobranca.valorParcela)}
+            </Text>
+          )}
+        </div>
 
         <Controller
           control={form.control}
