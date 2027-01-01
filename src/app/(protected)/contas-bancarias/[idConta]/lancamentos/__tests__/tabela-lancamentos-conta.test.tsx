@@ -4,6 +4,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
 
 import { toast } from "@/components/toast";
+import {
+  COBRANCAS_EMITIDAS_QUERY_KEY,
+  COBRANCAS_RECEBIDAS_QUERY_KEY,
+  DASHBOARD_QUERY_KEY,
+} from "@/helpers/query-keys-helper";
 import { toCurrency } from "@/helpers/string-helper";
 import { TipoCategoria } from "@/types/enum/tipo-categoria";
 import { TipoContaAgendada } from "@/types/enum/tipo-conta-agendada";
@@ -578,6 +583,38 @@ describe("TabelaLancamentosConta", () => {
       expect(
         screen.queryByText(/^Parcela \d+\/\d+$/),
       ).not.toBeInTheDocument();
+    });
+  });
+
+  describe("invalidação de cache ao cancelar pagamento", () => {
+    it("COB-11 invalida cobranças emitidas, recebidas e dashboard ao cancelar pagamento de parcela", async () => {
+      contasAPagarService.cancelarPagamento.mockResolvedValueOnce(undefined);
+      const invalidateSpy = jest.spyOn(
+        QueryClient.prototype,
+        "invalidateQueries",
+      );
+      const user = userEvent.setup();
+      render(
+        <TabelaLancamentosConta lancamentos={[lancamentoParcelaAPagar]} />,
+        { wrapper: createWrapper() },
+      );
+
+      const [, row] = screen.getAllByRole("row");
+      const [, , banknote] = within(row).getAllByRole("button");
+      await user.click(banknote);
+      await user.click(screen.getByRole("button", { name: "Confirmar" }));
+
+      await waitFor(() => {
+        expect(invalidateSpy).toHaveBeenCalledWith({
+          queryKey: [COBRANCAS_EMITIDAS_QUERY_KEY],
+        });
+        expect(invalidateSpy).toHaveBeenCalledWith({
+          queryKey: [COBRANCAS_RECEBIDAS_QUERY_KEY],
+        });
+        expect(invalidateSpy).toHaveBeenCalledWith({
+          queryKey: [DASHBOARD_QUERY_KEY],
+        });
+      });
     });
   });
 });
