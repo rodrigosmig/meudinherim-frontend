@@ -72,6 +72,7 @@ export const keysToInvalidateForCancelarLancamentoConta = [
   RELATORIO_CONTAS_AGENDADAS_QUERY_KEY,
   RELATORIO_LANCAMENTOS_POR_CATEGORIA_QUERY_KEY,
   COBRANCAS_RECEBIDAS_QUERY_KEY,
+  COBRANCAS_EMITIDAS_QUERY_KEY,
 ];
 
 export const keysToInvalidateForCobranca = [

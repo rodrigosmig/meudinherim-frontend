@@ -4,15 +4,15 @@ import { gerarContaAPagarSchema } from "../gerar-conta-pagar";
 
 describe("gerarContaAPagarSchema", () => {
   describe("idCategoria", () => {
-    it("valida dados corretos", () => {
+    it("valida com idCategoria preenchida e descricao vazia", () => {
       expect(
-        gerarContaAPagarSchema.safeParse({ idCategoria: "cat-1", isParcelado: false }).success,
+        gerarContaAPagarSchema.safeParse({ idCategoria: "cat-1", descricao: "" }).success,
       ).toBe(true);
     });
 
     it("falha com string vazia", () => {
       expect(
-        gerarContaAPagarSchema.safeParse({ idCategoria: "", isParcelado: false }).success,
+        gerarContaAPagarSchema.safeParse({ idCategoria: "", descricao: "Conta" }).success,
       ).toBe(false);
     });
 
@@ -20,74 +20,106 @@ describe("gerarContaAPagarSchema", () => {
       expect(
         gerarContaAPagarSchema.safeParse({
           idCategoria: "550e8400-e29b-41d4-a716-446655440000",
-          isParcelado: false,
+          descricao: "",
         }).success,
       ).toBe(true);
     });
 
     it("falha com campo ausente", () => {
-      expect(gerarContaAPagarSchema.safeParse({}).success).toBe(false);
+      expect(gerarContaAPagarSchema.safeParse({ descricao: "" }).success).toBe(false);
     });
 
     it("falha com tipo inválido (número em vez de string)", () => {
       expect(
-        gerarContaAPagarSchema.safeParse({ idCategoria: 123, isParcelado: false }).success,
+        gerarContaAPagarSchema.safeParse({ idCategoria: 123, descricao: "" }).success,
       ).toBe(false);
     });
   });
 
-  describe("isParcelado e quantidadeParcelas", () => {
-    it("valida com isParcelado false e sem quantidadeParcelas", () => {
-      const result = gerarContaAPagarSchema.safeParse({
-        idCategoria: "cat-1",
-        isParcelado: false,
-      });
-      expect(result.success).toBe(true);
+  describe("descricao", () => {
+    it("aceita descricao vazia", () => {
+      expect(
+        gerarContaAPagarSchema.safeParse({ idCategoria: "cat-1", descricao: "" }).success,
+      ).toBe(true);
     });
 
-    it("valida com isParcelado true e quantidadeParcelas válida", () => {
-      const result = gerarContaAPagarSchema.safeParse({
-        idCategoria: "cat-1",
-        isParcelado: true,
-        quantidadeParcelas: 3,
-      });
-      expect(result.success).toBe(true);
+    it("aceita descricao somente com espaços", () => {
+      expect(
+        gerarContaAPagarSchema.safeParse({ idCategoria: "cat-1", descricao: "   " }).success,
+      ).toBe(true);
     });
 
-    it("falha com isParcelado true e sem quantidadeParcelas", () => {
+    it("aceita descricao com 2 caracteres", () => {
+      expect(
+        gerarContaAPagarSchema.safeParse({ idCategoria: "cat-1", descricao: "ab" }).success,
+      ).toBe(true);
+    });
+
+    it("rejeita descricao com 1 caractere", () => {
       const result = gerarContaAPagarSchema.safeParse({
         idCategoria: "cat-1",
-        isParcelado: true,
+        descricao: "a",
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain("quantidadeParcelas");
+        expect(result.error.issues[0].path).toEqual(["descricao"]);
+        expect(result.error.issues[0].message).toBe(
+          "A descrição deve conter no mínimo 2 caracteres",
+        );
       }
     });
 
-    it("falha com quantidadeParcelas menor que 2", () => {
+    it("rejeita descricao com 1 caractere após remover espaços nas pontas", () => {
       const result = gerarContaAPagarSchema.safeParse({
         idCategoria: "cat-1",
-        isParcelado: true,
-        quantidadeParcelas: 1,
+        descricao: "  a  ",
       });
       expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues[0].message).toBe(
+          "A descrição deve conter no mínimo 2 caracteres",
+        );
+      }
     });
 
-    it("falha com isParcelado ausente", () => {
-      const result = gerarContaAPagarSchema.safeParse({
-        idCategoria: "cat-1",
-      });
-      expect(result.success).toBe(false);
+    it("aceita descricao com exatamente 250 caracteres", () => {
+      expect(
+        gerarContaAPagarSchema.safeParse({
+          idCategoria: "cat-1",
+          descricao: "a".repeat(250),
+        }).success,
+      ).toBe(true);
     });
 
-    it("falha com quantidadeParcelas não inteiro", () => {
+    it("rejeita descricao com 251 caracteres", () => {
       const result = gerarContaAPagarSchema.safeParse({
         idCategoria: "cat-1",
-        isParcelado: true,
-        quantidadeParcelas: 2.5,
+        descricao: "a".repeat(251),
       });
       expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues[0].path).toEqual(["descricao"]);
+        expect(result.error.issues[0].message).toBe(
+          "A descrição deve conter no máximo 250 caracteres",
+        );
+      }
+    });
+
+    it("rejeita descricao com 251 caracteres úteis cercada de espaços", () => {
+      const result = gerarContaAPagarSchema.safeParse({
+        idCategoria: "cat-1",
+        descricao: `  ${"a".repeat(251)}  `,
+      });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues[0].message).toBe(
+          "A descrição deve conter no máximo 250 caracteres",
+        );
+      }
+    });
+
+    it("falha quando descricao está ausente", () => {
+      expect(gerarContaAPagarSchema.safeParse({ idCategoria: "cat-1" }).success).toBe(false);
     });
   });
 });

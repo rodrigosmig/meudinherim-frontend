@@ -27,6 +27,8 @@ const cobrancaAberta: CobrancaRecebida = {
   gerouContaAPagar: false,
   data: "2025-02-01",
   isParcelado: false,
+  quantidadeParcelas: 1,
+  valorParcela: 2500,
 };
 
 const cobrancaComContaGerada: CobrancaRecebida = {
@@ -39,6 +41,8 @@ const cobrancaComContaGerada: CobrancaRecebida = {
   gerouContaAPagar: true,
   data: "2025-01-20",
   isParcelado: false,
+  quantidadeParcelas: 1,
+  valorParcela: 450,
 };
 
 const cobrancaPaga: CobrancaRecebida = {
@@ -52,6 +56,36 @@ const cobrancaPaga: CobrancaRecebida = {
   gerouContaAPagar: true,
   data: "2025-01-05",
   isParcelado: false,
+  quantidadeParcelas: 1,
+  valorParcela: 1200,
+};
+
+const cobrancaEmAndamento: CobrancaRecebida = {
+  uuid: "cob-rec-4",
+  cobrador: { id: "user-4", nome: "Fernanda Alves", email: "fernanda@email.com" },
+  descricao: "TV parcelada",
+  valor: 3149.5,
+  status: StatusCobranca.EM_ANDAMENTO,
+  criadoEm: "2025-01-18T11:00:00",
+  gerouContaAPagar: true,
+  data: "2025-01-18",
+  isParcelado: true,
+  quantidadeParcelas: 10,
+  valorParcela: 314.95,
+};
+
+const cobrancaParcelada: CobrancaRecebida = {
+  uuid: "cob-rec-5",
+  cobrador: { id: "user-5", nome: "Patrícia Rocha", email: "patricia@email.com" },
+  descricao: "Curso parcelado",
+  valor: 175,
+  status: StatusCobranca.ABERTO,
+  criadoEm: "2025-01-22T09:00:00",
+  gerouContaAPagar: false,
+  data: "2025-01-22",
+  isParcelado: true,
+  quantidadeParcelas: 3,
+  valorParcela: 58.33,
 };
 
 const defaultProps = {
@@ -116,6 +150,36 @@ describe("TabelaCobrancasRecebidas", () => {
 
       expect(screen.getByText("Carlos Oliveira")).toBeVisible();
       expect(screen.getByText("Roberto Lima")).toBeVisible();
+    });
+
+    it("COB-01 exibe a linha de parcelamento abaixo do valor total na cobrança recebida parcelada", () => {
+      render(
+        <TabelaCobrancasRecebidas
+          {...defaultProps}
+          cobrancas={[cobrancaParcelada]}
+        />,
+      );
+
+      const valorTotal = screen.getByText("R$ 175,00");
+      const linhaParcelamento = screen.getByText("3x de R$ 58,33");
+      expect(valorTotal).toBeVisible();
+      expect(linhaParcelamento).toBeVisible();
+      expect(
+        valorTotal.compareDocumentPosition(linhaParcelamento) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it("COB-02 exibe somente o valor total na cobrança recebida não parcelada", () => {
+      render(
+        <TabelaCobrancasRecebidas
+          {...defaultProps}
+          cobrancas={[cobrancaAberta]}
+        />,
+      );
+
+      expect(screen.getByText("R$ 2.500,00")).toBeVisible();
+      expect(screen.queryByText(/\dx de R\$/)).not.toBeInTheDocument();
     });
   });
 
@@ -212,6 +276,61 @@ describe("TabelaCobrancasRecebidas", () => {
       expect(
         screen.queryByRole("button", { name: "Marcar como pago" }),
       ).not.toBeInTheDocument();
+    });
+
+    it("COB-08 exibe somente Marcar como pago para cobrança recebida EM_ANDAMENTO", () => {
+      render(
+        <TabelaCobrancasRecebidas
+          {...defaultProps}
+          cobrancas={[cobrancaEmAndamento]}
+        />,
+      );
+
+      expect(
+        screen.getByRole("button", { name: "Marcar como pago" }),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: "Gerar conta a pagar" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Conta gerada" }),
+      ).not.toBeInTheDocument();
+      expect(screen.getAllByRole("button")).toHaveLength(1);
+    });
+
+    it("COB-10 mantém Gerar conta a pagar e Marcar como pago para cobrança recebida ABERTO", () => {
+      render(
+        <TabelaCobrancasRecebidas
+          {...defaultProps}
+          cobrancas={[cobrancaAberta]}
+        />,
+      );
+
+      expect(
+        screen.getByRole("button", { name: "Gerar conta a pagar" }),
+      ).toBeEnabled();
+      expect(
+        screen.getByRole("button", { name: "Marcar como pago" }),
+      ).toBeVisible();
+    });
+
+    it("COB-10 desabilita Gerar conta a pagar como Conta gerada quando ABERTO já gerou conta a pagar", () => {
+      render(
+        <TabelaCobrancasRecebidas
+          {...defaultProps}
+          cobrancas={[cobrancaComContaGerada]}
+        />,
+      );
+
+      expect(
+        screen.getByRole("button", { name: "Conta gerada" }),
+      ).toBeDisabled();
+      expect(
+        screen.queryByRole("button", { name: "Gerar conta a pagar" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Marcar como pago" }),
+      ).toBeVisible();
     });
   });
 });

@@ -120,8 +120,7 @@ export default function CobrancasRecebidasTab({
 
       {cobrancaSelecionada && (
         <GerarContaAPagarModal
-          cobrancaUuid={cobrancaSelecionada.uuid}
-          valorCobranca={cobrancaSelecionada.valor}
+          cobranca={cobrancaSelecionada}
           open={modalGerarOpen}
           onOpenChange={handleModalGerarOpenChange}
         />

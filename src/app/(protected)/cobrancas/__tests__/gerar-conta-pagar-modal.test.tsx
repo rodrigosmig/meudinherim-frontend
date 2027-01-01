@@ -6,8 +6,10 @@ import { toast } from "@/components/toast";
 import ApiError from "@/types/application-error";
 import { DEFAULT_ERROR_MESSAGE } from "@/helpers/route-helpers";
 import type { Categoria } from "@/types/categorias";
+import type { CobrancaRecebida } from "@/types/cobranca";
 import { TipoCategoria } from "@/types/enum/tipo-categoria";
 import { Status } from "@/types/enum/status";
+import { StatusCobranca } from "@/types/enum/status-cobranca";
 
 import GerarContaAPagarModal from "../gerar-conta-pagar-modal";
 
@@ -58,60 +60,11 @@ jest.mock("@/components/primitives/select", () => ({
   ),
 }));
 
-jest.mock("@/components/primitives/switch", () => ({
-  __esModule: true,
-  default: ({
-    label,
-    checked,
-    onCheckedChange,
-  }: {
-    label: string;
-    checked: boolean;
-    onCheckedChange: (checked: boolean) => void;
-  }) => (
-    <label>
-      <input
-        type="checkbox"
-        data-testid="switch-parcelado"
-        checked={checked}
-        onChange={(e) => onCheckedChange(e.target.checked)}
-      />
-      {label}
-    </label>
-  ),
-}));
-
-jest.mock("@/components/primitives/input", () => ({
-  Input: React.forwardRef(
-    (
-      props: {
-        placeholder?: string;
-        error?: { message?: string };
-        [key: string]: unknown;
-      },
-      ref: React.Ref<HTMLInputElement>,
-    ) => (
-      <div>
-        <input
-          ref={ref}
-          data-testid="input-parcelas"
-          placeholder={props.placeholder}
-          {...props}
-        />
-        {props.error && (
-          <span data-testid="input-error">{props.error.message}</span>
-        )}
-      </div>
-    ),
-  ),
-}));
-
 jest.mock("@/components/primitives/text", () => ({
   __esModule: true,
   default: ({
     children,
     className,
-    variant,
   }: {
     children: React.ReactNode;
     className?: string;
@@ -145,6 +98,34 @@ const categoriaTransporte: Categoria = {
   exibirEmRelatorios: false,
 };
 
+const cobrancaNaoParcelada: CobrancaRecebida = {
+  uuid: "cob-rec-1",
+  cobrador: { id: "user-1", nome: "Carlos Oliveira", email: "carlos@email.com" },
+  descricao: "Mensalidade escola",
+  valor: 2500,
+  status: StatusCobranca.ABERTO,
+  criadoEm: "2025-02-01T10:00:00",
+  gerouContaAPagar: false,
+  data: "2025-02-01",
+  isParcelado: false,
+  quantidadeParcelas: 1,
+  valorParcela: 2500,
+};
+
+const cobrancaParcelada: CobrancaRecebida = {
+  uuid: "cob-rec-2",
+  cobrador: { id: "user-2", nome: "Ana Pereira", email: "ana@email.com" },
+  descricao: "Curso de inglês",
+  valor: 100,
+  status: StatusCobranca.ABERTO,
+  criadoEm: "2025-01-20T08:30:00",
+  gerouContaAPagar: false,
+  data: "2025-01-20",
+  isParcelado: true,
+  quantidadeParcelas: 3,
+  valorParcela: 33.33,
+};
+
 function mockCategorias(categoriasSaida: Categoria[] = [], isLoading = false) {
   mockUseCategorias.mockReturnValue({
     categoriasSaida,
@@ -167,8 +148,7 @@ beforeEach(() => {
 
 describe("GerarContaAPagarModal", () => {
   const defaultProps = {
-    cobrancaUuid: "cob-rec-1",
-    valorCobranca: 2500,
+    cobranca: cobrancaNaoParcelada,
     open: true,
     onOpenChange: jest.fn(),
   };
@@ -203,6 +183,153 @@ describe("GerarContaAPagarModal", () => {
         screen.queryByRole("dialog", { name: "Gerar conta a pagar" }),
       ).not.toBeInTheDocument();
     });
+
+    it("deve exibir o valor total da cobrança", () => {
+      render(<GerarContaAPagarModal {...defaultProps} />);
+
+      expect(screen.getByText(/Valor da cobrança: R\$ 2\.500,00/)).toBeVisible();
+    });
+
+    it("COB-14 não exibe switch Parcelado nem campo de quantidade de parcelas", () => {
+      render(<GerarContaAPagarModal {...defaultProps} />);
+
+      expect(screen.queryByText("Parcelado")).not.toBeInTheDocument();
+      expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+      expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
+      expect(
+        screen.queryByPlaceholderText("Informe o número de parcelas"),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  describe("descrição", () => {
+    it("COB-15 pré-preenche o campo Descrição com a descrição da cobrança", () => {
+      render(<GerarContaAPagarModal {...defaultProps} />);
+
+      const input = screen.getByLabelText("Descrição") as HTMLInputElement;
+      expect(input.value).toBe("Mensalidade escola");
+      expect(input).toHaveAttribute("placeholder", "Padrão: Mensalidade escola");
+    });
+
+    it("COB-16 envia somente idCategoria e descricao sem espaços nas pontas", async () => {
+      cobrancasService.gerarContaAPagar.mockResolvedValueOnce(undefined);
+      const user = userEvent.setup();
+
+      render(<GerarContaAPagarModal {...defaultProps} />);
+
+      await user.selectOptions(screen.getByTestId("categoria-select"), "cat-1");
+      const input = screen.getByLabelText("Descrição");
+      await user.clear(input);
+      await user.type(input, "  Roupas novas  ");
+      await user.click(screen.getByRole("button", { name: "Gerar conta a pagar" }));
+
+      await waitFor(() => {
+        expect(cobrancasService.gerarContaAPagar).toHaveBeenCalledWith("cob-rec-1", {
+          idCategoria: "cat-1",
+          descricao: "Roupas novas",
+        });
+      });
+      const payload = cobrancasService.gerarContaAPagar.mock.calls[0][1];
+      expect(Object.keys(payload).sort()).toEqual(["descricao", "idCategoria"]);
+    });
+
+    it("COB-17 envia somente idCategoria quando a descrição é apagada", async () => {
+      cobrancasService.gerarContaAPagar.mockResolvedValueOnce(undefined);
+      const user = userEvent.setup();
+
+      render(<GerarContaAPagarModal {...defaultProps} />);
+
+      await user.selectOptions(screen.getByTestId("categoria-select"), "cat-1");
+      await user.clear(screen.getByLabelText("Descrição"));
+      await user.click(screen.getByRole("button", { name: "Gerar conta a pagar" }));
+
+      await waitFor(() => {
+        expect(cobrancasService.gerarContaAPagar).toHaveBeenCalledWith("cob-rec-1", {
+          idCategoria: "cat-1",
+        });
+      });
+      const payload = cobrancasService.gerarContaAPagar.mock.calls[0][1];
+      expect(payload).not.toHaveProperty("descricao");
+    });
+
+    it("COB-17 omite descricao quando o campo contém somente espaços", async () => {
+      cobrancasService.gerarContaAPagar.mockResolvedValueOnce(undefined);
+      const user = userEvent.setup();
+
+      render(<GerarContaAPagarModal {...defaultProps} />);
+
+      await user.selectOptions(screen.getByTestId("categoria-select"), "cat-1");
+      const input = screen.getByLabelText("Descrição");
+      await user.clear(input);
+      await user.type(input, "   ");
+      await user.click(screen.getByRole("button", { name: "Gerar conta a pagar" }));
+
+      await waitFor(() => {
+        expect(cobrancasService.gerarContaAPagar).toHaveBeenCalledWith("cob-rec-1", {
+          idCategoria: "cat-1",
+        });
+      });
+    });
+
+    it("COB-18 impede o envio e exibe validação para descrição com 1 caractere", async () => {
+      const user = userEvent.setup();
+
+      render(<GerarContaAPagarModal {...defaultProps} />);
+
+      await user.selectOptions(screen.getByTestId("categoria-select"), "cat-1");
+      const input = screen.getByLabelText("Descrição");
+      await user.clear(input);
+      await user.type(input, "a");
+      await user.click(screen.getByRole("button", { name: "Gerar conta a pagar" }));
+
+      await waitFor(() => {
+        expect(
+          screen.getByText("A descrição deve conter no mínimo 2 caracteres"),
+        ).toBeVisible();
+      });
+      expect(cobrancasService.gerarContaAPagar).not.toHaveBeenCalled();
+    });
+
+    it("COB-18 impede o envio e exibe validação para descrição com mais de 250 caracteres", async () => {
+      const user = userEvent.setup();
+
+      render(<GerarContaAPagarModal {...defaultProps} />);
+
+      await user.selectOptions(screen.getByTestId("categoria-select"), "cat-1");
+      const input = screen.getByLabelText("Descrição");
+      await user.clear(input);
+      await user.click(input);
+      await user.paste("a".repeat(251));
+      await user.click(screen.getByRole("button", { name: "Gerar conta a pagar" }));
+
+      await waitFor(() => {
+        expect(
+          screen.getByText("A descrição deve conter no máximo 250 caracteres"),
+        ).toBeVisible();
+      });
+      expect(cobrancasService.gerarContaAPagar).not.toHaveBeenCalled();
+    });
+
+    it("COB-18 permite enviar descrição com exatamente 250 caracteres", async () => {
+      cobrancasService.gerarContaAPagar.mockResolvedValueOnce(undefined);
+      const user = userEvent.setup();
+
+      render(<GerarContaAPagarModal {...defaultProps} />);
+
+      await user.selectOptions(screen.getByTestId("categoria-select"), "cat-1");
+      const input = screen.getByLabelText("Descrição");
+      await user.clear(input);
+      await user.click(input);
+      await user.paste("b".repeat(250));
+      await user.click(screen.getByRole("button", { name: "Gerar conta a pagar" }));
+
+      await waitFor(() => {
+        expect(cobrancasService.gerarContaAPagar).toHaveBeenCalledWith("cob-rec-1", {
+          idCategoria: "cat-1",
+          descricao: "b".repeat(250),
+        });
+      });
+    });
   });
 
   describe("interação", () => {
@@ -231,8 +358,7 @@ describe("GerarContaAPagarModal", () => {
       await waitFor(() => {
         expect(cobrancasService.gerarContaAPagar).toHaveBeenCalledWith("cob-rec-1", {
           idCategoria: "cat-1",
-          isParcelado: false,
-          quantidadeParcelas: undefined,
+          descricao: "Mensalidade escola",
         });
       });
     });
@@ -283,93 +409,27 @@ describe("GerarContaAPagarModal", () => {
     });
   });
 
-  describe("parcelamento", () => {
-    it("deve exibir o valor da cobrança", () => {
-      render(<GerarContaAPagarModal {...defaultProps} />);
+  describe("parcelamento somente leitura", () => {
+    it("COB-12 exibe o parcelamento da cobrança abaixo do valor total", () => {
+      render(
+        <GerarContaAPagarModal {...defaultProps} cobranca={cobrancaParcelada} />,
+      );
 
-      expect(screen.getByText(/Valor da cobrança: R\$ 2.500,00/)).toBeVisible();
+      const valorTotal = screen.getByText(/Valor da cobrança: R\$ 100,00/);
+      const linhaParcelamento = screen.getByText("3x de R$ 33,33");
+      expect(valorTotal).toBeVisible();
+      expect(linhaParcelamento).toBeVisible();
+      expect(
+        valorTotal.compareDocumentPosition(linhaParcelamento) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
     });
 
-    it("deve exibir switch Parcelado desmarcado por padrão", () => {
+    it("COB-13 exibe somente o valor total para cobrança não parcelada", () => {
       render(<GerarContaAPagarModal {...defaultProps} />);
 
-      const switchEl = screen.getByTestId("switch-parcelado");
-      expect(switchEl).not.toBeChecked();
-    });
-
-    it("não deve exibir campo de parcelas quando switch está desmarcado", () => {
-      render(<GerarContaAPagarModal {...defaultProps} />);
-
-      expect(screen.queryByTestId("input-parcelas")).not.toBeInTheDocument();
-    });
-
-    it("deve exibir campo de parcelas quando switch é ativado", async () => {
-      const user = userEvent.setup();
-
-      render(<GerarContaAPagarModal {...defaultProps} />);
-
-      await user.click(screen.getByTestId("switch-parcelado"));
-
-      expect(screen.getByTestId("input-parcelas")).toBeVisible();
-    });
-
-    it("deve exibir valor da parcela calculado", async () => {
-      const user = userEvent.setup();
-
-      render(<GerarContaAPagarModal {...defaultProps} />);
-
-      // Ativa o switch
-      await user.click(screen.getByTestId("switch-parcelado"));
-
-      // Digita 5 no campo de parcelas
-      const input = screen.getByTestId("input-parcelas");
-      await user.clear(input);
-      await user.type(input, "5");
-
-      // O valor exibido é calculado pelo componente (2500 / 5 = 500)
-      expect(screen.getByText(/Valor de cada parcela: R\$ 500,00/)).toBeVisible();
-    });
-
-    it("deve enviar isParcelado e quantidadeParcelas ao submeter com parcelamento", async () => {
-      cobrancasService.gerarContaAPagar.mockResolvedValueOnce(undefined);
-      const user = userEvent.setup();
-      const onOpenChange = jest.fn();
-
-      render(<GerarContaAPagarModal {...defaultProps} onOpenChange={onOpenChange} />);
-
-      await user.selectOptions(screen.getByTestId("categoria-select"), "cat-1");
-      await user.click(screen.getByTestId("switch-parcelado"));
-
-      const input = screen.getByTestId("input-parcelas");
-      await user.clear(input);
-      await user.type(input, "3");
-
-      await user.click(screen.getByRole("button", { name: "Gerar conta a pagar" }));
-
-      await waitFor(() => {
-        expect(cobrancasService.gerarContaAPagar).toHaveBeenCalledWith(
-          "cob-rec-1",
-          {
-            idCategoria: "cat-1",
-            isParcelado: true,
-            quantidadeParcelas: 3,
-          },
-        );
-      });
-    });
-
-    it("deve esconder campo de parcelas ao desativar o switch", async () => {
-      const user = userEvent.setup();
-
-      render(<GerarContaAPagarModal {...defaultProps} />);
-
-      // Ativa
-      await user.click(screen.getByTestId("switch-parcelado"));
-      expect(screen.getByTestId("input-parcelas")).toBeVisible();
-
-      // Desativa
-      await user.click(screen.getByTestId("switch-parcelado"));
-      expect(screen.queryByTestId("input-parcelas")).not.toBeInTheDocument();
+      expect(screen.getByText(/Valor da cobrança: R\$ 2\.500,00/)).toBeVisible();
+      expect(screen.queryByText(/\dx de R\$/)).not.toBeInTheDocument();
     });
   });
 });

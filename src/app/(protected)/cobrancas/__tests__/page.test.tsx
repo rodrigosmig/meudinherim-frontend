@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@/helpers/test/test-helper";
+import { render, screen, within } from "@/helpers/test/test-helper";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
@@ -97,6 +97,11 @@ const createWrapper = () => {
   );
 };
 
+function propsDaTab(testId: "recebidas-tab" | "emitidas-tab") {
+  const el = screen.getByTestId(testId);
+  return JSON.parse(el.getAttribute("data-props") ?? "{}");
+}
+
 // ── setup ──────────────────────────────────────────────────────────────────
 
 beforeEach(() => {
@@ -173,6 +178,37 @@ describe("CobrancasPage", () => {
       expect(screen.getByText("Abertas")).toBeVisible();
       expect(screen.getByText("Pagas")).toBeVisible();
       expect(screen.getByText("Canceladas")).toBeVisible();
+    });
+
+    it("COB-04 exibe as opções Abertas, Em andamento, Pagas e Canceladas no filtro de status", () => {
+      render(<CobrancasPage />, { wrapper: createWrapper() });
+
+      const select = screen.getByTestId("status-select");
+      expect(within(select).getByRole("option", { name: "Abertas" })).toBeInTheDocument();
+      expect(within(select).getByRole("option", { name: "Em andamento" })).toBeInTheDocument();
+      expect(within(select).getByRole("option", { name: "Pagas" })).toBeInTheDocument();
+      expect(within(select).getByRole("option", { name: "Canceladas" })).toBeInTheDocument();
+    });
+
+    it("COB-05 inicia o filtro de status com a opção Abertas (ABERTO) selecionada", () => {
+      render(<CobrancasPage />, { wrapper: createWrapper() });
+
+      const select = screen.getByTestId("status-select") as HTMLSelectElement;
+      expect(select.value).toBe("ABERTO");
+      expect(select.options[select.selectedIndex]).toHaveTextContent("Abertas");
+    });
+
+    it("COB-06 aplica EM_ANDAMENTO como status da aba ativa ao selecionar Em andamento", async () => {
+      const user = userEvent.setup();
+      render(<CobrancasPage />, { wrapper: createWrapper() });
+
+      await user.selectOptions(screen.getByTestId("status-select"), "EM_ANDAMENTO");
+
+      expect(propsDaTab("recebidas-tab").status).toBe("EM_ANDAMENTO");
+
+      await user.click(screen.getByRole("button", { name: "Emitidas" }));
+
+      expect(propsDaTab("emitidas-tab").status).toBe("EM_ANDAMENTO");
     });
   });
 });
