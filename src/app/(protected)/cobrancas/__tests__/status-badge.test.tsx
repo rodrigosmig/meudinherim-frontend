@@ -17,4 +17,9 @@ describe("StatusBadge", () => {
     render(<StatusBadge status={StatusCobranca.CANCELADA} />);
     expect(screen.getByText("Cancelado")).toBeInTheDocument();
   });
+
+  it("COB-03 renderiza 'Em andamento' para status EM_ANDAMENTO", () => {
+    render(<StatusBadge status={StatusCobranca.EM_ANDAMENTO} />);
+    expect(screen.getByText("Em andamento")).toBeVisible();
+  });
 });

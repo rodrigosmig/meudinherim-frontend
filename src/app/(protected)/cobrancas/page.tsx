@@ -21,6 +21,7 @@ type Tab = "recebidas" | "emitidas";
 
 const STATUS_OPTIONS = [
   { value: StatusCobranca.ABERTO, label: "Abertas" },
+  { value: StatusCobranca.EM_ANDAMENTO, label: "Em andamento" },
   { value: StatusCobranca.PAGO, label: "Pagas" },
   { value: StatusCobranca.CANCELADA, label: "Canceladas" },
 ];

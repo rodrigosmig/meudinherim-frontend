@@ -3,12 +3,14 @@ import { StatusCobranca } from "@/types/enum/status-cobranca";
 
 const STATUS_CLASSES: Record<StatusCobranca, string> = {
   [StatusCobranca.ABERTO]: "bg-yellow-500/15 text-yellow-400",
+  [StatusCobranca.EM_ANDAMENTO]: "bg-blue-500/15 text-blue-400",
   [StatusCobranca.PAGO]: "bg-green-500/15 text-green-400",
   [StatusCobranca.CANCELADA]: "bg-gray-500/15 text-gray-400",
 };
 
 const STATUS_LABELS: Record<StatusCobranca, string> = {
   [StatusCobranca.ABERTO]: "Aberto",
+  [StatusCobranca.EM_ANDAMENTO]: "Em andamento",
   [StatusCobranca.PAGO]: "Pago",
   [StatusCobranca.CANCELADA]: "Cancelado",
 };
